@@ -1,0 +1,402 @@
+/* Shared shell for every game page in the evanle.dev arcade.
+   Pure black and white, inverted for dark mode. */
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/ibm-plex-mono-regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/ibm-plex-mono-medium.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #000000;
+  --rule: #000000;
+  --mono: 'IBM Plex Mono', 'Courier New', monospace;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #000000;
+  --ink: #ffffff;
+  --rule: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+}
+
+body.game-body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.game-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 18px clamp(12px, 3vw, 28px) 28px;
+}
+
+/* ── top bar ───────────────────────────────────────── */
+
+.game-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  width: min(100%, 940px);
+  margin-inline: auto;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.game-bar__id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.game-back {
+  color: var(--ink);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.game-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.game-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.game-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.game-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.game-stat b {
+  min-width: 2ch;
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-stat i {
+  font-style: normal;
+  letter-spacing: 0.1em;
+  opacity: 0.55;
+  text-transform: uppercase;
+}
+
+.game-bar__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.game-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  color: var(--ink);
+  background: transparent;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.game-btn:hover,
+.game-btn:focus-visible {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+/* ── stage ─────────────────────────────────────────── */
+
+.game-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: min(100%, 940px);
+  margin: 22px auto 0;
+}
+
+.game-frame {
+  width: 100%;
+  border: 1px solid var(--rule);
+  padding: clamp(10px, 2.4vw, 22px);
+}
+
+.game-frame--canvas {
+  width: auto;
+  max-width: 100%;
+}
+
+.game-frame--canvas canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+
+.game-root {
+  width: 100%;
+}
+
+.game-help {
+  width: min(100%, 940px);
+  margin: 14px auto 0;
+  font-size: 11px;
+  line-height: 1.8;
+  opacity: 0.6;
+}
+
+.game-help kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--rule);
+  font: inherit;
+  font-size: 10px;
+}
+
+/* ── overlays ──────────────────────────────────────── */
+
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.game-overlay[hidden] {
+  display: none;
+}
+
+.game-overlay h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.game-overlay p {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.game-overlay__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.game-overlay__actions .game-btn--primary {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.game-overlay__actions .game-btn--primary:hover,
+.game-overlay__actions .game-btn--primary:focus-visible {
+  color: var(--ink);
+  background: transparent;
+}
+
+/* ── shared board pieces ──────────────────────────── */
+
+.board {
+  display: grid;
+  gap: 2px;
+  margin-inline: auto;
+}
+
+.cell,
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  background: transparent;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cell {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.cell--hidden:hover {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.cell--revealed {
+  opacity: 0.8;
+}
+
+.cell--mine {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.cell--flag {
+  font-weight: 500;
+}
+
+.tile {
+  width: 62px;
+  height: 62px;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.tile--new {
+  animation: tile-pop 130ms ease-out;
+}
+
+.tile--merged {
+  animation: tile-pop 160ms ease-out;
+}
+
+@keyframes tile-pop {
+  from {
+    transform: scale(0.82);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.card {
+  position: relative;
+  width: 58px;
+  height: 72px;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 24px;
+}
+
+.card--face-up {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.card--matched {
+  opacity: 0.4;
+}
+
+.square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 38px;
+}
+
+.square--taken {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .game-page {
+    padding: 12px 10px 22px;
+  }
+
+  .game-bar {
+    gap: 6px 14px;
+  }
+
+  .game-name {
+    font-size: 13px;
+  }
+
+  .game-stat b {
+    font-size: 14px;
+  }
+}
