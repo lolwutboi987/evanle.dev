@@ -1,5 +1,7 @@
 /* Load exactly one validated catalog entry into the player iframe. */
 
+const PROXY_BASE = 'https://games.evanle.dev/p/';
+
 (() => {
   const games = Array.isArray(window.GAME_CATALOG) ? window.GAME_CATALOG : [];
   const slug = new URLSearchParams(window.location.search).get('tool');
@@ -65,5 +67,7 @@
       `${game.name} did not load. Use [ source ] to open its host directly.`;
   }, { once: true });
 
-  frame.src = game.url;
+  // Remote games load through the games.evanle.dev proxy so school filters
+  // that block github.io never see the game host. Local builds load directly.
+  frame.src = game.local ? game.url : PROXY_BASE + game.url;
 })();
