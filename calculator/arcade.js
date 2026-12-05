@@ -1,200 +1,114 @@
-/* Calculator hub — game list, search, proxy, and iframe previews.
-   Pure front end, no build step. Proxy base is configurable so game
-   traffic can be routed through evanle.dev to bypass firewall blocks. */
+/* Catalog UI. Game files are loaded only by play.html, never as card previews. */
 
-/* ── Configuration ─────────────────────────────────────────── */
+(() => {
+  const games = Array.isArray(window.GAME_CATALOG) ? window.GAME_CATALOG : [];
+  const grid = document.getElementById('game-grid');
+  const search = document.getElementById('game-search');
+  const filters = document.getElementById('category-filters');
+  const resultCount = document.getElementById('result-count');
+  const emptyState = document.getElementById('empty-state');
+  const randomButton = document.getElementById('random-game');
+  let category = 'all';
 
-/* Public CORS proxy used when proxy mode is on. Swap in another
-   service if this one goes down, or run your own and put its URL here. */
-const PROXY_BASE = 'https://api.allorigins.win/raw?url=';
+  document.getElementById('game-total').textContent = String(games.length);
 
-/* Game list. Add or replace entries — each game needs a playable URL. */
-const GAMES = [
-  {
-    id: 'polytrack',
-    name: 'Polytrack',
-    category: 'Racing',
-    url: 'https://polytrack.io',
-    desc: 'Low-poly racing. Build a track, then race it.'
-  },
-  {
-    id: 'slope',
-    name: 'Slope',
-    category: 'Arcade',
-    url: 'https://slope-game.io',
-    desc: 'Endless downhill runner. Stay on the track.'
-  },
-  {
-    id: 'run3',
-    name: 'Run 3',
-    category: 'Platformer',
-    url: 'https://run3.game',
-    desc: 'Run through space tunnels. Watch the holes.'
-  },
-  {
-    id: 'basket-random',
-    name: 'Basket Random',
-    category: 'Sports',
-    url: 'https://www.basketrandomgame.com/',
-    desc: 'Two-button basketball with random physics.'
-  },
-  {
-    id: 'twentyfortyeight',
-    name: '2048',
-    category: 'Puzzle',
-    url: 'https://2048game.com',
-    desc: 'Slide tiles, merge numbers, reach 2048.'
-  },
-  {
-    id: 'snake',
-    name: 'Snake',
-    category: 'Arcade',
-    url: 'https://snake-game.io',
-    desc: 'Classic snake. Eat, grow, survive.'
-  }
-];
-
-/* ── Elements ──────────────────────────────────────────────── */
-
-const grid = document.getElementById('game-grid');
-const search = document.getElementById('game-search');
-const proxyToggle = document.getElementById('proxy-mode');
-const note = document.getElementById('game-note');
-
-let games = GAMES;
-
-/* ── Proxy URL ─────────────────────────────────────────────── */
-
-/* Build the URL used for a game iframe. Direct by default; when
-   proxy mode is on, route through the public CORS proxy so the
-   network only sees traffic to evanle.dev. */
-function gameUrl(game, proxied) {
-  if (!proxied) return game.url;
-  return PROXY_BASE + encodeURIComponent(game.url);
-}
-
-/* ── Rendering ─────────────────────────────────────────────── */
-
-function render() {
-  const term = search.value.toLowerCase();
-  const filtered = games.filter(g =>
-    g.name.toLowerCase().includes(term) ||
-    g.category.toLowerCase().includes(term) ||
-    g.desc.toLowerCase().includes(term)
-  );
-  const proxied = proxyToggle.checked;
-
-  grid.innerHTML = '';
-
-  if (filtered.length === 0) {
-    const empty = document.createElement('p');
-    empty.textContent = 'No games match.';
-    empty.style.opacity = '0.5';
-    empty.style.fontSize = '12px';
-    grid.append(empty);
-    return;
-  }
-
-  note.textContent = proxied
-    ? 'Games are proxied through evanle.dev (iframe src rewritten). Toggle off to load directly.'
-    : 'Games load directly in an iframe. Toggle proxy on to route through evanle.dev.';
-
-  filtered.forEach(game => {
-    const tile = document.createElement('article');
-    tile.className = 'game-tile';
-
-    const frame = document.createElement('div');
-    frame.className = 'frame';
-
-    const name = document.createElement('h3');
-    name.textContent = game.name;
-
-    const cat = document.createElement('span');
-    cat.className = 'game-category';
-    cat.textContent = game.category;
-
-    const desc = document.createElement('p');
-    desc.textContent = game.desc;
-
-    const preview = document.createElement('div');
-    preview.className = 'game-preview';
-
-    const iframe = document.createElement('iframe');
-    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');
-    iframe.setAttribute('referrerpolicy', 'no-referrer');
-    iframe.setAttribute('aria-label', 'Preview for ' + game.name);
-    preview.append(iframe);
-
-    const fallback = document.createElement('div');
-    fallback.className = 'game-unavailable';
-    fallback.hidden = true;
-    const fallbackMsg = document.createElement('p');
-    fallbackMsg.textContent = 'Preview won’t load here.';
-    fallback.append(fallbackMsg);
-    const openLink = document.createElement('a');
-    openLink.href = game.url;
-    openLink.target = '_blank';
-    openLink.rel = 'noopener noreferrer';
-    openLink.textContent = '[ open in new tab → ]';
-    fallback.append(openLink);
-    preview.append(fallback);
-
-    const actions = document.createElement('div');
-    actions.className = 'game-actions';
-
-    const playBtn = document.createElement('button');
-    playBtn.className = 'game-btn game-btn--open';
-    playBtn.type = 'button';
-    playBtn.textContent = '[ play → ]';
-    playBtn.addEventListener('click', () => {
-      window.open(game.url, '_blank');
+  const categories = ['all', ...new Set(games.map((game) => game.category))];
+  categories.forEach((name) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'text-button';
+    button.textContent = `[ ${name} ]`;
+    button.dataset.category = name;
+    button.setAttribute('aria-pressed', String(name === category));
+    button.addEventListener('click', () => {
+      category = name;
+      filters.querySelectorAll('button').forEach((item) => {
+        item.setAttribute('aria-pressed', String(item.dataset.category === category));
+      });
+      render();
     });
-
-    actions.append(playBtn);
-
-    frame.append(name, cat, desc, preview, fallback, actions);
-    tile.append(frame);
-    grid.append(tile);
-
-    loadPreview(iframe, fallback, game, proxied);
+    filters.append(button);
   });
-}
 
-/* ── Preview loading ───────────────────────────────────────── */
-
-async function loadPreview(iframe, fallback, game, proxied) {
-  const url = gameUrl(game, proxied);
-
-  if (!proxied) {
-    iframe.src = url;
-    iframe.onload = () => { fallback.hidden = true; };
-    iframe.onerror = () => {
-      iframe.hidden = true;
-      fallback.hidden = false;
-    };
-    return;
+  function initials(name) {
+    const words = name.match(/[a-z0-9]+/gi) || ['game'];
+    if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+    return words.slice(0, 3).map((word) => word[0]).join('').toUpperCase();
   }
 
-  /* Proxied: fetch HTML through the proxy, then inject via srcdoc
-     so relative-origin restrictions don't block the preview. */
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('proxy responded ' + response.status);
-    const html = await response.text();
-    iframe.srcdoc = html;
-    iframe.hidden = false;
-    fallback.hidden = true;
-  } catch (error) {
-    iframe.hidden = true;
-    fallback.hidden = false;
+  function visibleGames() {
+    const term = search.value.trim().toLowerCase();
+    return games.filter((game) => {
+      const inCategory = category === 'all' || game.category === category;
+      const inSearch = !term || `${game.name} ${game.category} ${game.slug}`.toLowerCase().includes(term);
+      return inCategory && inSearch;
+    });
   }
-}
 
-/* ── Search + proxy toggle ─────────────────────────────────── */
+  function render() {
+    const visible = visibleGames();
+    const fragment = document.createDocumentFragment();
+    grid.replaceChildren();
+    resultCount.textContent = `${visible.length} / ${games.length} games`;
+    emptyState.hidden = visible.length !== 0;
 
-search.addEventListener('input', render);
-proxyToggle.addEventListener('change', render);
+    visible.forEach((game, index) => {
+      const card = document.createElement('a');
+      card.className = 'game-card';
+      card.href = `play.html?tool=${encodeURIComponent(game.slug)}`;
+      card.setAttribute('aria-label', `Play ${game.name}`);
 
-/* ── Boot ──────────────────────────────────────────────────── */
+      const number = document.createElement('span');
+      number.className = 'game-number';
+      number.textContent = String(index + 1).padStart(3, '0');
+      number.setAttribute('aria-hidden', 'true');
 
-render();
+      const mark = document.createElement('span');
+      mark.className = 'game-mark';
+      mark.textContent = initials(game.name);
+      mark.setAttribute('aria-hidden', 'true');
+
+      const copy = document.createElement('span');
+      copy.className = 'game-card-copy';
+      const name = document.createElement('span');
+      name.className = 'game-name';
+      name.textContent = game.name;
+      const genre = document.createElement('span');
+      genre.className = 'game-category';
+      genre.textContent = game.local ? `${game.category} / local` : game.category;
+      copy.append(name, genre);
+
+      const arrow = document.createElement('span');
+      arrow.className = 'game-arrow';
+      arrow.textContent = '->';
+      arrow.setAttribute('aria-hidden', 'true');
+
+      card.append(number, mark, copy, arrow);
+      fragment.append(card);
+    });
+    grid.append(fragment);
+  }
+
+  search.addEventListener('input', render);
+
+  randomButton.addEventListener('click', () => {
+    const visible = visibleGames();
+    if (!visible.length) return;
+    const game = visible[Math.floor(Math.random() * visible.length)];
+    window.location.href = `play.html?tool=${encodeURIComponent(game.slug)}`;
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/' && document.activeElement !== search) {
+      event.preventDefault();
+      search.focus();
+    }
+    if (event.key === 'Escape' && document.activeElement === search) {
+      search.value = '';
+      search.blur();
+      render();
+    }
+  });
+
+  render();
+})();

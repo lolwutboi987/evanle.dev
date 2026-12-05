@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,follow">
+    <title>Play &mdash; Calculator</title>
+    <link rel="stylesheet" href="../ascii.css?v=20261204-bw">
+    <link rel="stylesheet" href="arcade.css?v=20261204-catalog">
+    <script src="../theme.js"></script>
+    <script src="catalog.js" defer></script>
+    <script src="play.js" defer></script>
+</head>
+<body class="ascii-site player-body">
+    <header class="player-bar">
+        <a class="player-back" href="index.html">[ &lt;- games ]</a>
+        <h1 id="player-title">Loading game</h1>
+        <div class="player-actions">
+            <a class="player-source" id="player-source" href="index.html">[ source ]</a>
+            <button class="text-button" id="fullscreen" type="button">[ fullscreen ]</button>
+        </div>
+    </header>
+
+    <aside class="polytrack-notice" id="polytrack-notice" hidden>
+        Unofficial, noncommercial PolyTrack reupload; not affiliated with or endorsed by Kodub,
+        CrazyGames, Poki, or itch.io. Original by
+        <a href="https://www.kodub.com/" target="_blank" rel="noopener noreferrer">Kodub</a>.
+        <a href="https://www.crazygames.com/game/polytrack" target="_blank" rel="noopener noreferrer">Play the official version</a>.
+    </aside>
+
+    <main class="player-main" id="player-main">
+        <div class="player-loading" id="player-loading" role="status">[ loading game... ]</div>
+        <div class="player-error" id="player-error" hidden>
+            <p id="player-error-message">That game could not be loaded.</p>
+            <p><a href="index.html">[ back to all games ]</a></p>
+        </div>
+        <iframe id="game-frame" title="Browser game"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-pointer-lock allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
+                allow="autoplay; fullscreen; gamepad; clipboard-write; screen-wake-lock"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen hidden></iframe>
+    </main>
+</body>
+</html>

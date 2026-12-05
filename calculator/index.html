@@ -3,22 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Unblocked games hub — play through the firewall.">
+    <meta name="description" content="A monochrome browser-game launcher on evanle.dev.">
     <title>Calculator &mdash; evanle.dev</title>
     <link rel="canonical" href="https://www.evanle.dev/calculator/">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.evanle.dev/calculator/">
     <meta property="og:title" content="Calculator — evanle.dev">
-    <meta property="og:description" content="Unblocked games hub — play through the firewall.">
+    <meta property="og:description" content="A monochrome browser-game launcher on evanle.dev.">
     <meta name="twitter:card" content="summary">
     <link rel="stylesheet" href="../ascii.css?v=20261204-bw">
-    <link rel="stylesheet" href="arcade.css?v=20261204-bw">
+    <link rel="stylesheet" href="arcade.css?v=20261204-catalog">
     <script src="../theme.js"></script>
+    <script src="catalog.js" defer></script>
     <script src="arcade.js" defer></script>
 </head>
 <body class="ascii-site">
-    <a class="skip-link" href="#main-content">Skip to content</a>
-    <div class="site-shell">
+    <a class="skip-link" href="#game-grid">Skip to games</a>
+    <div class="site-shell arcade-shell">
         <header class="site-header">
             <nav class="site-nav" aria-label="Primary navigation">
                 <a class="site-id" href="../index.html">evanle.dev</a>
@@ -33,38 +34,42 @@
             </nav>
             <hr class="site-rule">
         </header>
+
         <main id="main-content">
-            <p class="page-kicker">room 001 / games</p>
-            <section aria-labelledby="games-title">
-                <div class="name-block" aria-hidden="true"><span>calculator</span></div>
-                <h1 id="games-title" class="sr-only">Games</h1>
+            <section class="arcade-intro" aria-labelledby="games-title">
+                <p class="page-kicker">room 005 / games</p>
+                <h1 id="games-title">calculator<span aria-hidden="true">_</span></h1>
+                <p><span id="game-total">297</span> browser games. Pick one. No accounts, no installs.</p>
+            </section>
 
-                <div class="game-controls">
-                    <input type="search" id="game-search" placeholder="filter games…"
-                           aria-label="Filter games">
-                    <label class="proxy-toggle" aria-label="Proxy games through evanle.dev">
-                        <input type="checkbox" id="proxy-mode">
-                        <span class="proxy-label">proxy through evanle.dev</span>
+            <section class="arcade-browser" aria-label="Game catalog">
+                <div class="arcade-toolbar">
+                    <label class="search-control" for="game-search">
+                        <span aria-hidden="true">/</span>
+                        <input type="search" id="game-search" placeholder="search games"
+                               autocomplete="off" spellcheck="false">
                     </label>
+                    <button class="text-button" id="random-game" type="button">[ random ]</button>
                 </div>
 
-                <p class="game-note" id="game-note">
-                    Games load in an iframe. If a game won't open, toggle proxy mode or use
-                    [ open → ] to launch it in a new tab.
-                </p>
+                <nav class="category-filters" id="category-filters" aria-label="Filter by category"></nav>
 
-                <div class="game-grid" id="game-grid">
-                    <!-- game tiles injected by arcade.js -->
+                <div class="catalog-status">
+                    <span id="result-count" role="status" aria-live="polite"></span>
+                    <span>one game loads at a time</span>
                 </div>
+
+                <div class="game-grid" id="game-grid"></div>
+                <p class="empty-state" id="empty-state" hidden>No matches. Try another search.</p>
+                <noscript><p>Enable JavaScript to browse and launch games.</p></noscript>
             </section>
         </main>
-        <p class="end-note">this edge continues somewhere else.</p>
+
         <footer class="site-footer">
             <p>(c) 2026 Evan Le</p>
             <nav class="footer-links" aria-label="Footer navigation">
                 <a href="../index.html">Home</a>
-                <a href="../about.html">About</a>
-                <a href="../cookie/">Fortune</a>
+                <a href="NOTICE.md">Game sources</a>
                 <a href="https://github.com/lolwutboi987" target="_blank" rel="noopener noreferrer">GitHub</a>
             </nav>
         </footer>
