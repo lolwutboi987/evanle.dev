@@ -1,0 +1,209 @@
+/**
+ * evanle.dev game proxy (Cloudflare Worker).
+ *
+ * Serves blocked/iframe-hostile game origins through our own domain so they
+ * load from school networks:
+ *
+ *   https://games.evanle.dev/p/https://slither.io/
+ *   https://games.evanle.dev/p/https://slither.io/play
+ *
+ * Every proxied URL keeps the target origin embedded in the path, so links,
+ * redirects, and subresources rewritten by this worker stay inside the proxy.
+ *
+ * Rewrites (text responses only):
+ *   - absolute URLs:  https://host/x  ->  /p/https://host/x
+ *   - root-relative attribute URLs in HTML:  src="/x"  ->  /p/<TARGET>/x
+ *   - CSS url() / @import root-relative paths
+ *   - Location headers, and Set-Cookie Domain attributes are stripped
+ * Strips X-Frame-Options and CSP frame-ancestors so the player page can frame it.
+ *
+ * Known limits: URLs built at runtime inside JS from relative parts are not
+ * rewritten; games that need them need the heavier service-worker approach.
+ */
+
+const PROXY_PREFIX = '/p/';
+const SELF_HOSTS = ['games.evanle.dev', 'evanle.dev', 'www.evanle.dev', 'localhost', '127.0.0.1'];
+
+/** Parse "/p/https://host/path?query" into a URL, or null when malformed. */
+function parseProxiedUrl(requestUrl) {
+  const url = new URL(requestUrl);
+  let rest = url.pathname + url.search;
+  if (!rest.startsWith(PROXY_PREFIX)) return null;
+  rest = rest.slice(PROXY_PREFIX.length);
+  // Tolerate browsers collapsing "//" after the scheme.
+  if (!/^https?:\/\//.test(rest)) rest = 'https://' + rest;
+  try {
+    return new URL(rest);
+  } catch (_) {
+    return null;
+  }
+}
+
+/** Rewrite an absolute or root-relative URL to route back through the proxy. */
+function proxify(targetUrl, raw) {
+  if (!raw) return raw;
+  if (/^(data:|blob:|javascript:|mailto:|about:|#)/i.test(raw)) return raw;
+  let resolved;
+  try {
+    resolved = new URL(raw, targetUrl);
+  } catch (_) {
+    return raw;
+  }
+  if (resolved.protocol !== 'https:' && resolved.protocol !== 'http:') return raw;
+  if (SELF_HOSTS.includes(resolved.hostname)) return raw;
+  return PROXY_PREFIX + resolved.href;
+}
+
+/** Escape a URL for safe use inside a quoted HTML attribute. */
+function attrSafe(url) {
+  return url.replace(/&/g, '%26').replace(/"/g, '%22');
+}
+
+/**
+ * Rewrite text content for a given proxied target.
+ * kind: 'html' | 'css' | 'js' | 'other'
+ */
+function rewriteText(text, targetUrl, kind) {
+  let out = text;
+
+  // Absolute http(s) URLs anywhere in the document (HTML attributes, inline
+  // scripts, CSS, JS string literals). Exclude our own hosts so relative
+  // references to the worker itself survive.
+  out = out.replace(/https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}[^\s"'()<>\\]*/g, (match) => {
+    const candidate = proxify(targetUrl, match);
+    return candidate === match ? match : candidate;
+  });
+
+  if (kind === 'html') {
+    // Root-relative and scheme-relative URLs in common attributes.
+    // (?!\/p\/) skips URLs this pass already proxied via the absolute rewrite.
+    out = out.replace(
+      /\s(href|src|action|poster|formaction|data-src)\s*=\s*(["'])\s*(\/(?!\/|p\/)[^"']*)\2/gi,
+      (match, attr, quote, path) => ` ${attr}=${quote}${attrSafe(proxify(targetUrl, path))}${quote}`
+    );
+    // Protocol-relative //host/path in attributes.
+    out = out.replace(
+      /\s(href|src|action|poster|formaction|data-src)\s*=\s*(["'])\s*\/\/([^"']+)\2/gi,
+      (match, attr, quote, rest) => ` ${attr}=${quote}${attrSafe(proxify(targetUrl, 'https://' + rest))}${quote}`
+    );
+  }
+
+  if (kind === 'css' || kind === 'html') {
+    // CSS url("/path") and url(/path) plus @import "/path".
+    out = out.replace(/url\(\s*(["']?)(\/(?!\/)[^"')]*)\1\s*\)/gi, (match, quote, path) => {
+      return `url(${quote}${proxify(targetUrl, path)}${quote})`;
+    });
+    out = out.replace(/@import\s+(["'])(\/(?!\/)[^"']*)\1/gi, (match, quote, path) => {
+      return `@import ${quote}${proxify(targetUrl, path)}${quote}`;
+    });
+  }
+
+  return out;
+}
+
+function textKind(contentType) {
+  if (!contentType) return 'other';
+  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) return 'html';
+  if (contentType.includes('text/css')) return 'css';
+  if (
+    contentType.includes('javascript') ||
+    contentType.includes('ecmascript') ||
+    contentType.includes('application/json')
+  ) {
+    return 'js';
+  }
+  return 'other';
+}
+
+const STRIP_RESPONSE_HEADERS = [
+  'x-frame-options',
+  'content-security-policy',
+  'content-security-policy-report-only',
+  'permissions-policy',
+  'clear-site-data',
+];
+
+async function handleProxy(request) {
+  const target = parseProxiedUrl(request.url);
+  if (!target) {
+    return new Response('Bad proxy URL. Use /p/https://example.com/path\n', {
+      status: 400,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+
+  const upstreamHeaders = new Headers(request.headers);
+  upstreamHeaders.set('referer', target.origin + '/');
+  upstreamHeaders.set('origin', target.origin);
+  // Request an uncompressed body: we may need to rewrite the text, and
+  // upstream.text() cannot see through content-encoding in local dev.
+  upstreamHeaders.delete('accept-encoding');
+  upstreamHeaders.set('accept-encoding', 'identity');
+
+  const upstreamRequest = new Request(target.href, {
+    method: request.method,
+    headers: upstreamHeaders,
+    body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
+    redirect: 'manual',
+    // Worker fetches carry their own client context; a bare request is cleaner.
+    cf: { scrapeShield: false },
+  });
+
+  let upstream;
+  try {
+    upstream = await fetch(upstreamRequest);
+  } catch (err) {
+    return new Response(`Upstream fetch failed: ${err.message}\n`, {
+      status: 502,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+
+  const responseHeaders = new Headers();
+  upstream.headers.forEach((value, name) => {
+    const lower = name.toLowerCase();
+    if (STRIP_RESPONSE_HEADERS.includes(lower)) return;
+    if (lower === 'set-cookie') {
+      // Drop Domain/Secure attributes so cookies stay scoped to our subdomain.
+      responseHeaders.append('set-cookie', value.replace(/domain=[^;]+;?/gi, '').replace(/;\s*secure/gi, ''));
+      return;
+    }
+    if (lower === 'content-security-policy' || lower.startsWith('cross-origin-')) return;
+    if (lower === 'link' || lower === 'source-map' || lower === 'report-to' || lower === 'reporting-endpoints') return;
+    responseHeaders.append(name, value);
+  });
+
+  responseHeaders.set('x-proxied-by', 'evanle-games-proxy');
+  responseHeaders.set('access-control-allow-origin', '*');
+
+  if (upstream.status >= 300 && upstream.status < 400) {
+    const location = upstream.headers.get('location');
+    if (location) responseHeaders.set('location', proxify(target, location));
+    return new Response(null, { status: upstream.status, headers: responseHeaders });
+  }
+
+  const kind = textKind(upstream.headers.get('content-type'));
+  if (kind === 'other') {
+    return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+  }
+
+  const rawBody = await upstream.text();
+  const rewritten = rewriteText(rawBody, target, kind);
+  responseHeaders.delete('content-length');
+  responseHeaders.delete('content-encoding');
+  responseHeaders.set('content-type', upstream.headers.get('content-type'));
+  return new Response(rewritten, { status: upstream.status, headers: responseHeaders });
+}
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith(PROXY_PREFIX)) {
+      return new Response('evanle games proxy. Usage: /p/https://example.com/\n', {
+        status: 404,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
+    }
+    return handleProxy(request);
+  },
+};

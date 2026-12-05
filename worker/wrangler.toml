@@ -1,0 +1,10 @@
+name = "evanle-games-proxy"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# Custom domain on the evanle.dev zone (already on Cloudflare NS).
+# wrangler attaches this on deploy; remove `custom_domain` if you prefer
+# attaching a route manually in the dashboard.
+routes = [
+  { pattern = "games.evanle.dev", custom_domain = true }
+]
