@@ -404,9 +404,9 @@
 
                 let totalUsage = 0;
                 if (view === 'carbon') {
-                const eVal = (energyData['elec'] && energyData['elec'][code]) ? energyData['elec'][code].value : 0;
-                return (eVal * 1000000 * APP_CONFIG.EMISSIONS.elec);
-            } else if (view === 'mix') {
+                    const eVal = (energyData['elec'] && energyData['elec'][data.state]) ? energyData['elec'][data.state].value : 0;
+                    totalUsage = (eVal * 1000000 * APP_CONFIG.EMISSIONS.elec);
+                } else if (view === 'mix') {
                     totalUsage = 0;
                 } else {
                     const stateVal = (energyData[view] && energyData[view][data.state]) ? energyData[view][data.state].value : 0;
