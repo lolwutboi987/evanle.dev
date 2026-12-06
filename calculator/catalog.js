@@ -2114,5 +2114,54 @@ window.GAME_CATALOG = [
     "category": "more",
     "url": "https://j0n12.github.io/macvg/projects/you-are-bezos/game.html",
     "source": "MacVG"
+  },
+  {
+    "slug": "slither-io",
+    "name": "Slither.io",
+    "category": "action",
+    "url": "https://slither.io/",
+    "source": "io game"
+  },
+  {
+    "slug": "diep-io",
+    "name": "Diep.io",
+    "category": "action",
+    "url": "https://diep.io/",
+    "source": "io game"
+  },
+  {
+    "slug": "krunker-io",
+    "name": "Krunker",
+    "category": "action",
+    "url": "https://krunker.io/",
+    "source": "io game"
+  },
+  {
+    "slug": "shellshock-io",
+    "name": "Shell Shockers",
+    "category": "action",
+    "url": "https://shellshock.io/",
+    "source": "io game"
+  },
+  {
+    "slug": "zombsroyale-io",
+    "name": "Zombs Royale",
+    "category": "action",
+    "url": "https://zombsroyale.io/",
+    "source": "io game"
+  },
+  {
+    "slug": "skribbl-io",
+    "name": "Skribbl.io",
+    "category": "casual",
+    "url": "https://skribbl.io/",
+    "source": "io game"
+  },
+  {
+    "slug": "territorial-io",
+    "name": "Territorial.io",
+    "category": "strategy & puzzle",
+    "url": "https://territorial.io/",
+    "source": "io game"
   }
 ];
