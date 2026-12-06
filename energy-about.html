@@ -10,229 +10,112 @@
     <meta property="og:title" content="About Energy Analytics — Evan Le">
     <meta property="og:description" content="About the Energy Analytics mapping project by Evan Le.">
     <meta name="twitter:card" content="summary">
-    <title>ABOUT | ENERGY ANALYTICS</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-    <style>
-        :root {
-            --monolith-bg: #242424;
-            --monolith-fg: #fdfdf5;
-            --monolith-muted: #a1a19a;
-            --monolith-surface: #2d2d2d;
-            --monolith-accent: #BD0026;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: var(--monolith-bg);
-            color: var(--monolith-fg);
-            line-height: 1.6;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 4rem 2rem;
-        }
-
-        header {
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 2rem;
-            margin-bottom: 3rem;
-        }
-
-        .logo {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            text-decoration: none;
-            color: var(--monolith-muted);
-            font-weight: 600;
-            display: block;
-            margin-bottom: 2rem;
-        }
-
-        h1 {
-            font-size: 3rem;
-            text-transform: uppercase;
-            letter-spacing: -0.02em;
-            line-height: 1.1;
-            margin-bottom: 1rem;
-        }
-
-        h2 {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.2em;
-            color: var(--monolith-accent);
-            margin-top: 3rem;
-            margin-bottom: 1rem;
-            font-weight: 700;
-        }
-
-        h3 {
-            font-size: 1.1rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--monolith-fg);
-            margin-top: 2rem;
-            margin-bottom: 0.75rem;
-            font-weight: 600;
-        }
-
-        p {
-            font-size: 1.1rem;
-            color: var(--monolith-fg);
-            margin-bottom: 1.5rem;
-            opacity: 0.9;
-        }
-
-        .section-content {
-            margin-bottom: 4rem;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-top: 4rem;
-            padding: 1rem 2rem;
-            background: var(--monolith-fg);
-            color: var(--monolith-bg);
-            text-decoration: none;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 0.8rem;
-            letter-spacing: 0.1em;
-            transition: opacity 0.2s;
-        }
-
-        .back-link:hover {
-            opacity: 0.9;
-        }
-
-        ul {
-            list-style: none;
-            margin-bottom: 1.5rem;
-        }
-
-        li {
-            margin-bottom: 1rem;
-            padding-left: 1.5rem;
-            position: relative;
-            font-size: 1.1rem;
-            opacity: 0.9;
-        }
-
-        li::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0.6rem;
-            width: 6px;
-            height: 6px;
-            background: var(--monolith-accent);
-        }
-
-        strong {
-            color: var(--monolith-fg);
-            font-weight: 600;
-        }
-
-        footer {
-            margin-top: 6rem;
-            padding-top: 2rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            color: var(--monolith-muted);
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-        }
-
-        @media (max-width: 768px) {
-            h1 { font-size: 2.5rem; }
-            .container { padding: 2rem 1.5rem; }
-        }
-    </style>
+    <title>About Energy Analytics &mdash; Evan Le</title>
+    <link rel="stylesheet" href="ascii.css?v=20261205-bw">
+    <link rel="stylesheet" href="energy.css?v=20261205-bw">
+    <script src="theme.js"></script>
 </head>
-<body>
-    <div class="container">
-        <header>
-            <a href="energy-map.html" class="logo">← Back to Analytics</a>
-            <h1>Mapping Our<br>Daily Footprint</h1>
+<body class="ascii-site">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="site-shell">
+        <header class="site-header">
+            <nav class="site-nav" aria-label="Primary navigation">
+                <a class="site-id" href="index.html">evanle.dev</a>
+                <button id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">[ ] dark</button>
+                <ul class="nav-links">
+                    <li><a href="index.html">[ home ]</a></li>
+                    <li><a href="about.html">[ about ]</a></li>
+                    <li><a href="showcase.html">[ work ]</a></li>
+                    <li><a href="cookie/">[ fortune ]</a></li>
+                    <li><a href="calculator/">[ games ]</a></li>
+                </ul>
+            </nav>
+            <hr class="site-rule">
         </header>
 
-        <main>
-            <section class="section-content">
-                <h2>1. Chosen Topic & Environmental Justification</h2>
-                <p>The core focus of this project is the critical issue of <strong>U.S. Household and Regional Electricity Consumption and its Associated Carbon Emissions</strong>. In environmental science, understanding the energy grid is paramount: despite making up less than 5% of the global human population, the United States consumes roughly 16% of the world's total energy. Because the vast majority of this electricity is still generated by combustion of fossil fuels like natural gas and coal, the power utility sector remains one of the primary anthropogenic drivers of greenhouse gas emissions, atmospheric warming, and global climate change.</p>
-                
-                <h3>Why This Topic Was Chosen</h3>
-                <p>We chose to target electricity consumption because it represents an environmental crisis that citizens interact with every single second of their lives, yet it remains completely invisible. Unlike plastic pollution or tailpipe exhaust, flipping a light switch leaves no tangible trace. This project seeks to unveil that hidden environmental cost.</p>
-                <p>The urgency of the topic is compounded by two invisible systemic factors: <strong>grid inefficiency</strong> and <strong>peak demand</strong>. Due to thermodynamic limits and aging infrastructural equipment, nearly two-thirds of the raw energy generated at power plants is lost as waste heat before it ever reaches an end-use appliance. Furthermore, during peak demand windows (such as hot summer afternoons), utilities must activate auxiliary "peaker plants." These facilities are typically the oldest, least efficient, and most heavily polluting fossil-fuel units on the grid, releasing disproportionate quantities of greenhouse gases into the atmosphere.</p>
-                
-                <h3>Structural and Localized Ecological Impact</h3>
-                <p>Beyond carbon dioxide, our heavy reliance on fossil fuels introduces severe environmental externalities. The extraction of coal via mountaintop removal destroys localized carbon sinks, prompts biodiversity loss, and causes acid mine drainage that pollutes clean watersheds with heavy metals. The combustion of these fuels releases criteria air pollutants regulated under the Clean Air Act—including sulfur dioxide , nitrogen oxides , and fine particulate matter, directly causing industrial acid deposition, photochemical smog, and chronic respiratory illnesses in surrounding human populations.</p>
+        <main id="main-content" class="room-page energy-about">
+            <p class="page-kicker">project / energy analytics / about</p>
+            <h1 class="text-title">Mapping Our<br>Daily Footprint</h1>
+
+            <section class="energy-section with-heading" aria-labelledby="topic-title">
+                <div class="section-heading"><h2 id="topic-title">1. Chosen Topic &amp; Environmental Justification</h2></div>
+                <hr class="site-rule">
+                <div class="energy-prose">
+                    <p>The core focus of this project is the critical issue of <strong>U.S. Household and Regional Electricity Consumption and its Associated Carbon Emissions</strong>. In environmental science, understanding the energy grid is paramount: despite making up less than 5% of the global human population, the United States consumes roughly 16% of the world's total energy. Because the vast majority of this electricity is still generated by combustion of fossil fuels like natural gas and coal, the power utility sector remains one of the primary anthropogenic drivers of greenhouse gas emissions, atmospheric warming, and global climate change.</p>
+                    <h3>Why This Topic Was Chosen</h3>
+                    <p>We chose to target electricity consumption because it represents an environmental crisis that citizens interact with every single second of their lives, yet it remains completely invisible. Unlike plastic pollution or tailpipe exhaust, flipping a light switch leaves no tangible trace. This project seeks to unveil that hidden environmental cost.</p>
+                    <p>The urgency of the topic is compounded by two invisible systemic factors: <strong>grid inefficiency</strong> and <strong>peak demand</strong>. Due to thermodynamic limits and aging infrastructural equipment, nearly two-thirds of the raw energy generated at power plants is lost as waste heat before it ever reaches an end-use appliance. Furthermore, during peak demand windows (such as hot summer afternoons), utilities must activate auxiliary "peaker plants." These facilities are typically the oldest, least efficient, and most heavily polluting fossil-fuel units on the grid, releasing disproportionate quantities of greenhouse gases into the atmosphere.</p>
+                    <h3>Structural and Localized Ecological Impact</h3>
+                    <p>Beyond carbon dioxide, our heavy reliance on fossil fuels introduces severe environmental externalities. The extraction of coal via mountaintop removal destroys localized carbon sinks, prompts biodiversity loss, and causes acid mine drainage that pollutes clean watersheds with heavy metals. The combustion of these fuels releases criteria air pollutants regulated under the Clean Air Act—including sulfur dioxide , nitrogen oxides , and fine particulate matter, directly causing industrial acid deposition, photochemical smog, and chronic respiratory illnesses in surrounding human populations.</p>
+                </div>
             </section>
 
-            <section class="section-content">
-                <h2>2. Method of Communication & Justification</h2>
-                <p>The chosen method of communication for this project is an <strong>Interactive Digital Web Interface (Energy Map)</strong> hosted online at <code>evanle.dev</code>. Rather than relying on traditional static reports, slideshows, or dense textbook formats, this dynamic web application uses data visualization to convey spatial and temporal environmental realities.</p>
-                
-                <h3>Why This Method Was Chosen</h3>
-                <p>Environmental metrics can easily become overwhelming, abstract, and unengaging when presented purely as numbers on a spreadsheet or text in a chapter. A digital map changes this dynamic completely by translating invisible carbon intensities into intuitive, color-coded visual layouts. By allowing users to interactively engage with spatial data layers, toggle regional filters, and observe changing emissions graphics in real-time, the website shifts the learning experience from passive reading to active, self-guided exploration.</p>
+            <section class="energy-section with-heading" aria-labelledby="method-title">
+                <div class="section-heading"><h2 id="method-title">2. Method of Communication &amp; Justification</h2></div>
+                <hr class="site-rule">
+                <div class="energy-prose">
+                    <p>The chosen method of communication for this project is an <strong>Interactive Digital Web Interface (Energy Map)</strong> hosted online at <code>evanle.dev</code>. Rather than relying on traditional static reports, slideshows, or dense textbook formats, this dynamic web application uses data visualization to convey spatial and temporal environmental realities.</p>
+                    <h3>Why This Method Was Chosen</h3>
+                    <p>Environmental metrics can easily become overwhelming, abstract, and unengaging when presented purely as numbers on a spreadsheet or text in a chapter. A digital map changes this dynamic completely by translating invisible carbon intensities into intuitive, color-coded visual layouts. By allowing users to interactively engage with spatial data layers, toggle regional filters, and observe changing emissions graphics in real-time, the website shifts the learning experience from passive reading to active, self-guided exploration.</p>
+                </div>
             </section>
 
-            <section class="section-content">
-                <h2>3. Target Audience & Accessibility</h2>
-                <p>The primary target audience for this platform consists of the <strong>General Public and Everyday Consumers ("Non-Environmental Science People")</strong>. This includes homeowners, students, community members, and individuals who lack any formal training in utility engineering, environmental chemistry, or climate modeling.</p>
-                
-                <h3>Why This Audience Was Chosen & How It Is Made Accessible</h3>
-                <p>Achieving large-scale environmental mitigation and grid modernization requires widespread, democratic buy-in from the public. If data remains locked within specialized scientific journals, society cannot make conscious collective adjustments. To make the interface completely accessible to non-science individuals, the platform intentionally keeps its language clear, simple, and entirely jargon-free. Complex scientific concepts—like balancing authorities, fuel mix percentages, and emissions factors—are contextualized through clear visual maps and charts, ensuring that anyone can comprehend where their regional electricity comes from and how it impacts the planet without needing a technical background.</p>
+            <section class="energy-section with-heading" aria-labelledby="audience-title">
+                <div class="section-heading"><h2 id="audience-title">3. Target Audience &amp; Accessibility</h2></div>
+                <hr class="site-rule">
+                <div class="energy-prose">
+                    <p>The primary target audience for this platform consists of the <strong>General Public and Everyday Consumers ("Non-Environmental Science People")</strong>. This includes homeowners, students, community members, and individuals who lack any formal training in utility engineering, environmental chemistry, or climate modeling.</p>
+                    <h3>Why This Audience Was Chosen &amp; How It Is Made Accessible</h3>
+                    <p>Achieving large-scale environmental mitigation and grid modernization requires widespread, democratic buy-in from the public. If data remains locked within specialized scientific journals, society cannot make conscious collective adjustments. To make the interface completely accessible to non-science individuals, the platform intentionally keeps its language clear, simple, and entirely jargon-free. Complex scientific concepts—like balancing authorities, fuel mix percentages, and emissions factors—are contextualized through clear visual maps and charts, ensuring that anyone can comprehend where their regional electricity comes from and how it impacts the planet without needing a technical background.</p>
+                </div>
             </section>
 
-            <section class="section-content">
-                <h2>4. Scientific Validity & Data Foundation</h2>
-                <p>To satisfy the strict academic demands of environmental science and maintain complete scientific accuracy, the <code>evanle.dev</code> platform bypasses generalized approximations and pulls verified empirical data directly from outside research databases. The platform utilizes custom data pipelines to integrate live metrics from three foundational, authoritative institutions via public APIs:</p>
-                <ul>
-                    <li><strong>The U.S. Energy Information Administration (EIA) API:</strong> Utilized to harvest live data on regional grid composition. It tracks the real-time consumption of gigawatt-hours ($GWh$) across independent balancing authorities, revealing exactly what percentage of power is derived from fossil fuels versus renewable alternatives at any given hour.</li>
-                    <li><strong>The Environmental Protection Agency (EPA) eGRID API:</strong> Utilized to pull localized emission factors. This allows the platform to convert raw fuel generation metrics into precise calculations of carbon intensity, measuring the exact pounds of $CO_2$ equivalent emitted per megawatt-hour ($MWh$) within specific regional subgrids.</li>
-                    <li><strong>The U.S. Census Bureau API:</strong> Utilized to overlay geographic and demographic datasets, providing critical context on population density. This helps illustrate how structural residential layout and urbanization directly influence localized energy demands.</li>
-                </ul>
-                <p>By structurally weaving these three independent, peer-reviewed data sources together, the project provides an authentic, verifiable look at the hidden infrastructure powering our society.</p>
+            <section class="energy-section with-heading" aria-labelledby="sources-title">
+                <div class="section-heading"><h2 id="sources-title">4. Scientific Validity &amp; Data Foundation</h2></div>
+                <hr class="site-rule">
+                <div class="energy-prose">
+                    <p>To satisfy the strict academic demands of environmental science and maintain complete scientific accuracy, the <code>evanle.dev</code> platform bypasses generalized approximations and pulls verified empirical data directly from outside research databases. The platform utilizes custom data pipelines to integrate live metrics from three foundational, authoritative institutions via public APIs:</p>
+                    <ul>
+                        <li><strong>The U.S. Energy Information Administration (EIA) API:</strong> Utilized to harvest live data on regional grid composition. It tracks the real-time consumption of gigawatt-hours ($GWh$) across independent balancing authorities, revealing exactly what percentage of power is derived from fossil fuels versus renewable alternatives at any given hour.</li>
+                        <li><strong>The Environmental Protection Agency (EPA) eGRID API:</strong> Utilized to pull localized emission factors. This allows the platform to convert raw fuel generation metrics into precise calculations of carbon intensity, measuring the exact pounds of $CO_2$ equivalent emitted per megawatt-hour ($MWh$) within specific regional subgrids.</li>
+                        <li><strong>The U.S. Census Bureau API:</strong> Utilized to overlay geographic and demographic datasets, providing critical context on population density. This helps illustrate how structural residential layout and urbanization directly influence localized energy demands.</li>
+                    </ul>
+                    <p>By structurally weaving these three independent, peer-reviewed data sources together, the project provides an authentic, verifiable look at the hidden infrastructure powering our society.</p>
+                </div>
             </section>
 
-            <section class="section-content">
-                <h2>5. Solutions and a Message of Hope</h2>
-                <p>A crucial requirement of effective environmental communication is ensuring the narrative does not stop at ecological degradation. To prevent audience paralysis from "doom and gloom," the platform highlights concrete pathways toward a sustainable future, splitting them into individual actions and systemic advancements:</p>
-                
-                <h3>Individual & Demand-Side Management Solutions</h3>
-                <p>The platform actively helps users practice demand-side management, providing practical ways to lower their footprint without requiring a reduction in aggregate quality of life:</p>
-                <ul>
-                    <li><strong>Time-of-Use Offsetting:</strong> By exposing live emissions variations throughout the day, the tool helps users identify peak clean-energy hours. This empowers them to shift high-energy tasks—like running dishwashers, doing laundry, or charging electric vehicles—to windows when the grid relies more heavily on clean solar or wind energy, actively subverting the need for polluting peaker plants.</li>
-                    <li><strong>Efficiency Implementations:</strong> The platform guides users on how localized grid data underscores the value of replacing incandescent bulbs with LEDs, utilizing smart programmable thermostats to regulate mechanical HVAC systems, and choosing energy-efficient appliances to structurally drop baseline household power draws.</li>
-                </ul>
-
-                <h3>Systemic & Infrastructural Solutions</h3>
-                <p>True sustainability requires structural modernization, and the map visualizes the massive scalability of ongoing green infrastructure improvements:</p>
-                <ul>
-                    <li><strong>Interconnection & Transmission Expansion:</strong> The United States grid is currently fragmented into three isolated interconnections (the Eastern, Western, and Texas/ERCOT networks), creating severe regional bottlenecks. The platform illustrates how building high-voltage direct current (HVDC) lines can link these networks, enabling clean energy from solar-heavy deserts or wind-heavy plains to be seamlessly dynamically rerouted to dense coastal cities.</li>
-                    <li><strong>Utility-Scale Storage Systems:</strong> The map showcases how scaling large lithium-ion battery banks, pumped-storage hydropower, and thermal storage facilities mitigates the intermittency of renewables—storing excess wind and solar energy for use when environmental inputs drop.</li>
-                    <li><strong>Smart Grid Automation:</strong> Integrating smart digital meters and machine learning allows utilities to dynamically balance supply and demand patterns, eliminating transmission resistance waste and cleanly optimizing localized microgrids.</li>
-                </ul>
-                
-                <p>By visualizing real-time data updates, the map directly highlights regions across the nation that have successfully integrated heavy percentages of solar, wind, and hydro-power. This serves as a tangible, living proof-of-concept. It leaves the audience with a deep sense of environmental hope, proving that the technological blueprint and geographic assets required for a complete clean energy transition already exist—we simply have to deploy them.</p>
+            <section class="energy-section with-heading" aria-labelledby="solutions-title">
+                <div class="section-heading"><h2 id="solutions-title">5. Solutions and a Message of Hope</h2></div>
+                <hr class="site-rule">
+                <div class="energy-prose">
+                    <p>A crucial requirement of effective environmental communication is ensuring the narrative does not stop at ecological degradation. To prevent audience paralysis from "doom and gloom," the platform highlights concrete pathways toward a sustainable future, splitting them into individual actions and systemic advancements:</p>
+                    <h3>Individual &amp; Demand-Side Management Solutions</h3>
+                    <p>The platform actively helps users practice demand-side management, providing practical ways to lower their footprint without requiring a reduction in aggregate quality of life:</p>
+                    <ul>
+                        <li><strong>Time-of-Use Offsetting:</strong> By exposing live emissions variations throughout the day, the tool helps users identify peak clean-energy hours. This empowers them to shift high-energy tasks—like running dishwashers, doing laundry, or charging electric vehicles—to windows when the grid relies more heavily on clean solar or wind energy, actively subverting the need for polluting peaker plants.</li>
+                        <li><strong>Efficiency Implementations:</strong> The platform guides users on how localized grid data underscores the value of replacing incandescent bulbs with LEDs, utilizing smart programmable thermostats to regulate mechanical HVAC systems, and choosing energy-efficient appliances to structurally drop baseline household power draws.</li>
+                    </ul>
+                    <h3>Systemic &amp; Infrastructural Solutions</h3>
+                    <p>True sustainability requires structural modernization, and the map visualizes the massive scalability of ongoing green infrastructure improvements:</p>
+                    <ul>
+                        <li><strong>Interconnection &amp; Transmission Expansion:</strong> The United States grid is currently fragmented into three isolated interconnections (the Eastern, Western, and Texas/ERCOT networks), creating severe regional bottlenecks. The platform illustrates how building high-voltage direct current (HVDC) lines can link these networks, enabling clean energy from solar-heavy deserts or wind-heavy plains to be seamlessly dynamically rerouted to dense coastal cities.</li>
+                        <li><strong>Utility-Scale Storage Systems:</strong> The map showcases how scaling large lithium-ion battery banks, pumped-storage hydropower, and thermal storage facilities mitigates the intermittency of renewables—storing excess wind and solar energy for use when environmental inputs drop.</li>
+                        <li><strong>Smart Grid Automation:</strong> Integrating smart digital meters and machine learning allows utilities to dynamically balance supply and demand patterns, eliminating transmission resistance waste and cleanly optimizing localized microgrids.</li>
+                    </ul>
+                    <p>By visualizing real-time data updates, the map directly highlights regions across the nation that have successfully integrated heavy percentages of solar, wind, and hydro-power. This serves as a tangible, living proof-of-concept. It leaves the audience with a deep sense of environmental hope, proving that the technological blueprint and geographic assets required for a complete clean energy transition already exist—we simply have to deploy them.</p>
+                </div>
             </section>
 
-            <a href="energy-map.html" class="back-link">Return to Energy Map</a>
+            <p class="site-note"><a href="energy-map.html">Return to Energy Map</a></p>
         </main>
 
-        <footer>
+        <footer class="site-footer">
             <p>&copy; 2026 EVANLE.DEV | AP ENVIRONMENTAL SCIENCE FINAL PROJECT</p>
+            <nav class="footer-links" aria-label="Footer navigation">
+                <a href="showcase.html">Work</a>
+                <a href="energy-map.html">Energy map</a>
+                <a href="https://github.com/lolwutboi987" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </nav>
         </footer>
     </div>
 </body>

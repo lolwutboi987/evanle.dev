@@ -58,6 +58,15 @@ const fortuneText = document.getElementById('fortune-text');
 const luckyNumbers = document.getElementById('lucky-numbers');
 const anotherButton = document.getElementById('another-button');
 const instruction = document.getElementById('cookie-instruction');
+const closedCookieArt = cookieImage.textContent;
+const openedCookieArt = `  ╭──────╮           ╭──────╮
+╭─╯      ╰─╮       ╭─╯      ╰─╮
+│          │       │          │
+╰─╮      ╭─╯       ╰─╮      ╭─╯
+  ╰──────╯           ╰──────╯
+      ┌─────────────────┐
+      │    fortune      │
+      └─────────────────┘`;
 let lastFortune = -1;
 let isOpen = false;
 
@@ -80,11 +89,9 @@ function openCookie() {
     lastFortune = randomFortuneIndex();
     cookieButton.classList.add('is-cracking');
     window.setTimeout(() => {
-        cookieImage.src = 'assets/fortune-cookie-open.jpg';
-        cookieImage.width = 2400;
-        cookieImage.height = 2000;
-        cookieImage.alt = 'The fortune cookie split into two halves with its paper fortune showing';
-        instruction.textContent = 'cracked!';
+        cookieImage.textContent = openedCookieArt;
+        cookieImage.setAttribute('aria-label', 'The fortune cookie split into two halves with its paper fortune showing');
+        instruction.textContent = '[ cracked ]';
         fortuneText.textContent = fortunes[lastFortune];
         luckyNumbers.textContent = makeLuckyNumbers();
         fortuneArea.hidden = false;
@@ -98,11 +105,9 @@ function openCookie() {
 function resetCookie() {
     isOpen = false;
     fortuneArea.hidden = true;
-    cookieImage.src = 'assets/fortune-cookie-closed.jpg';
-    cookieImage.width = 2004;
-    cookieImage.height = 1600;
-    cookieImage.alt = 'A whole fortune cookie on a white background';
-    instruction.textContent = 'click to crack open';
+    cookieImage.textContent = closedCookieArt;
+    cookieImage.setAttribute('aria-label', 'A whole fortune cookie');
+    instruction.textContent = '[ click to crack ]';
     cookieButton.focus();
 }
 

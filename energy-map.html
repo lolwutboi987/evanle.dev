@@ -11,229 +11,40 @@
     <meta property="og:description" content="Interactive energy analytics map and dashboard by Evan Le.">
     <meta name="twitter:card" content="summary">
     <title>ENERGY ANALYTICS | evanle.dev</title>
-    <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="ascii.css?v=20261205-bw">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="energy.css?v=20261205-bw">
+    <script src="theme.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <style>:root {
-            --monolith-bg: #242424;
-            --monolith-fg: #fdfdf5;
-            --monolith-muted: #a1a19a;
-            --monolith-surface: #2d2d2d;
-            --monolith-accent: #BD0026;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: var(--monolith-bg);
-            color: var(--monolith-fg);
-            margin: 0;
-            line-height: 1.5;
-        }
-
-        h1, h2, h3, .logo {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            text-transform: uppercase;
-            letter-spacing: -0.02em;
-        }
-
-        .dashboard-layout {
-            display: grid;
-            grid-template-columns: 350px 1fr;
-            min-height: 100vh;
-        }
-
-        .sidebar {
-            background-color: var(--monolith-surface);
-            padding: 2.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 2rem;
-            border-right: none; /* Using tonal shift */
-        }
-
-        .main-content {
-            padding: 2.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 2rem;
-        }
-
-        .control-group {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
-
-        .label-spec {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            color: var(--monolith-muted);
-            font-weight: 600;
-        }
-
-        select, input {
-            background: var(--monolith-bg);
-            border: 1px solid var(--monolith-muted);
-            color: var(--monolith-fg);
-            padding: 0.8rem;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            border-radius: 0;
-            width: 100%;
-            transition: border-color 0.2s;
-        }
-
-        select:focus, input:focus {
-            outline: none;
-            border-color: var(--monolith-fg);
-        }
-
-        .btn-monolith {
-            background: var(--monolith-fg);
-            color: var(--monolith-bg);
-            border: none;
-            padding: 1rem;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            font-weight: 700;
-            text-transform: uppercase;
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-
-        .btn-monolith:hover {
-            opacity: 0.9;
-        }
-
-        #map {
-            height: 60vh;
-            background: #1a1a1a;
-            border: none;
-            position: relative;
-        }
-
-        .data-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 2rem;
-        }
-
-        .data-panel {
-            background-color: var(--monolith-surface);
-            padding: 2rem;
-        }
-
-        .data-panel h3 {
-            font-size: 0.9rem;
-            margin-bottom: 1.5rem;
-            color: var(--monolith-muted);
-        }
-
-        .chart-container {
-            height: 250px;
-        }
-
-        .legend {
-            background: rgba(45, 45, 45, 0.9);
-            padding: 1rem;
-            line-height: 1.5;
-            color: var(--monolith-fg);
-            font-size: 0.8rem;
-        }
-
-        .legend i {
-            width: 14px;
-            height: 14px;
-            float: left;
-            margin-right: 8px;
-            opacity: 0.8;
-        }
-
-
-        .autocomplete-items {
-            position: absolute;
-            border: 1px solid var(--monolith-muted);
-            border-top: none;
-            z-index: 99;
-            top: 100%;
-            left: 0;
-            right: 0;
-            background-color: var(--monolith-surface);
-        }
-        .autocomplete-items div {
-            padding: 10px;
-            cursor: pointer;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-        }
-        .autocomplete-items div:hover {
-            background-color: var(--monolith-bg);
-        }
-        .autocomplete-active {
-            background-color: var(--monolith-bg) !important;
-        }
-        .search-container {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-        }
-        /* Leaflet Overrides */
-        .leaflet-container { background: #1a1a1a; }
-        .leaflet-popup-content-wrapper { background: var(--monolith-surface); color: var(--monolith-fg); border-radius: 0; }
-        .leaflet-popup-tip { background: var(--monolith-surface); }
-        @media (max-width: 1000px) {
-            .dashboard-layout { display: flex; flex-direction: column; min-height: auto; }
-            .sidebar { width: 100% !important; padding: 1.5rem; box-sizing: border-box; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.1); gap: 1.5rem; }
-            .sidebar h1 { font-size: 1.8rem !important; margin-bottom: 0.2rem; }
-            .main-content { width: 100% !important; padding: 1rem; box-sizing: border-box; gap: 1.5rem; }
-            .data-grid { grid-template-columns: 1fr; gap: 1.5rem; }
-            #map { height: 350px; width: 100%; }
-            .control-group { gap: 0.5rem; }
-            select, input, .btn-monolith { padding: 0.8rem; }
-            .data-panel { padding: 1.5rem; }
-        }
-
-        .modal {
-            visibility: visible; opacity: 1;
-            position: fixed;
-            z-index: 10000; display: none;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0,0,0,0.8);
-            align-items: center;
-            justify-content: center;
-        }
-        .modal-content {
-            background-color: var(--monolith-surface);
-            padding: 2.5rem;
-            width: 90%;
-            max-width: 500px;
-            border: 1px solid var(--monolith-muted);
-        }
-        .device-tag {
-            background: var(--monolith-bg);
-            border: 1px solid rgba(255,255,255,0.1);
-            padding: 0.5rem 1rem;
-            font-size: 0.75rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-    </style>
 
 </head>
-<body>
-    <div class="dashboard-layout">
-        <aside class="sidebar">
-            <a href="index.html" class="logo" style="text-decoration: none; color: inherit; font-size: 1.2rem;">evanle.dev</a>
+<body class="ascii-site">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="site-shell">
+        <header class="site-header">
+            <nav class="site-nav" aria-label="Primary navigation">
+                <a class="site-id" href="index.html">evanle.dev</a>
+                <button id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">[ ] dark</button>
+                <ul class="nav-links">
+                    <li><a href="index.html">[ home ]</a></li>
+                    <li><a href="about.html">[ about ]</a></li>
+                    <li><a href="showcase.html">[ work ]</a></li>
+                    <li><a href="cookie/">[ fortune ]</a></li>
+                    <li><a href="calculator/">[ games ]</a></li>
+                </ul>
+            </nav>
+            <hr class="site-rule">
+        </header>
 
-            <div style="margin-top: 1rem;">
-                <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; line-height: 0.9;">Energy<br>Analytics</h1>
-                <a href="energy-about.html" style="color: var(--monolith-accent); text-decoration: none; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;">Learn More / About</a>
+        <main id="main-content" class="energy-page">
+            <p class="page-kicker">project / energy analytics</p>
+            <h1 class="text-title">Energy Analytics</h1>
+            <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-intro">
+                <h2>Energy Analytics</h2>
+                <a href="energy-about.html">[ learn more / about -&gt; ]</a>
             </div>
 
             <div class="control-group">
@@ -318,7 +129,7 @@
                 </select>
             </div>
 
-            <div style="margin-top: auto; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.05);">
+            <div class="sidebar-units" style="margin-top: auto; padding-top: 2rem; border-top: 1px solid var(--monolith-muted);">
                 <p class="label-spec" style="margin-bottom: 0.5rem;">Units of Measure</p>
                 <p style="font-size: 0.75rem; color: var(--monolith-muted); line-height: 1.6;">
                     Electricity: Megawatt-hours (MWh / mo)<br>
@@ -328,7 +139,7 @@
             </div>
         </aside>
 
-        <main class="main-content">
+        <div class="main-content">
             <div id="map"></div>
 
             <div class="data-grid">
@@ -419,7 +230,18 @@
                 </div>
             </div>
 
+        </div>
+            </div>
         </main>
+
+        <footer class="site-footer">
+            <p>(c) 2026 Evan Le</p>
+            <nav class="footer-links" aria-label="Footer navigation">
+                <a href="showcase.html">Work</a>
+                <a href="energy-about.html">About this project</a>
+                <a href="https://github.com/lolwutboi987" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </nav>
+        </footer>
     </div>
 
     <script>
@@ -463,11 +285,15 @@
             map = L.map('map', { zoomControl: false }).setView([37, -119], 6);
             map.createPane('cities');
             map.getPane('cities').style.zIndex = 650;
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; CARTO' }).addTo(map);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; CARTO' }).addTo(map);
             const legend = L.control({ position: 'bottomright' });
             legend.onAdd = () => { const div = L.DomUtil.create('div', 'legend'); updateLegendContent(div); return div; };
             legend.addTo(map);
             map.legend = legend;
+            new MutationObserver(() => updateMap()).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['data-theme']
+            });
 
             fetch('https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json')
                 .then(res => res.json())
@@ -494,8 +320,14 @@
             return types[document.getElementById('data-view').value];
         }
 
+        function themeInk() {
+            return document.documentElement.getAttribute('data-theme') === 'dark' ? '#ffffff' : '#000000';
+        }
+
         function getColor(v) {
-            const colors = ['#FED976', '#FEB24C', '#FD8D3C', '#FC4E2A', '#E31A1C', '#BD0026', '#800026'];
+            const colors = document.documentElement.getAttribute('data-theme') === 'dark'
+                ? ['#000000', '#202020', '#404040', '#606060', '#808080', '#a0a0a0', '#c0c0c0']
+                : ['#ffffff', '#e0e0e0', '#c0c0c0', '#a0a0a0', '#808080', '#606060', '#404040'];
             const grades = [0, 100, 500, 1000, 2500, 5000, 10000];
             for (let i = grades.length - 1; i >= 0; i--) if (v >= grades[i]) return colors[i];
             return colors[0];
@@ -528,7 +360,7 @@
             else val = val * units.totalConv;
 
             const normalized = getNormalizedValue(val, view, metric);
-            return { fillColor: getColor(normalized), weight: code === 'CA' ? 2 : 1, opacity: 1, color: code === 'CA' ? '#fff' : '#242424', fillOpacity: 0.7 };
+            return { fillColor: getColor(normalized), weight: code === 'CA' ? 2 : 1, opacity: 1, color: themeInk(), fillOpacity: 0.7 };
         }
 
         function updateLegendContent(div) {
@@ -590,7 +422,7 @@
                     cityLayers[name].setStyle({ fillColor: color });
                 } else {
                     cityLayers[name] = L.geoJson(data.geometry, {
-                        style: { fillColor: color, weight: 2, color: '#fff', fillOpacity: 0.8 },
+                        style: { fillColor: color, weight: 2, color: themeInk(), fillOpacity: 0.8 },
                         pane: 'cities'
                     }).addTo(map);
 
@@ -602,8 +434,8 @@
                 }
 
                 cityLayers[name].bindPopup(`
-                    <div style="font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; padding:5px;">
-                        <strong style="font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">${name}</strong><br>
+                    <div style="font-family:var(--mono); padding:5px;">
+                        <strong style="font-family:var(--mono)">${name}</strong><br>
                         <span style="color:var(--monolith-muted)">Population:</span> ${data.pop.toLocaleString()}<br>
                         <span style="color:var(--monolith-muted)">${view.toUpperCase()}:</span> ${Math.round(displayVal).toLocaleString()} ${metric === 'perCapita' ? units.perCapita : units.main}
                     </div>
@@ -660,7 +492,7 @@
             let monthlyElec = 0;
             if (addedDevices.length === 0) {
                 const results = document.getElementById('quiz-results'); results.style.display = 'block';
-                results.innerHTML = `<div style="border-left: 2px solid var(--monolith-accent); padding-left: 1rem; background: rgba(255,255,255,0.02); padding: 1rem;"><p style="margin: 0; color: var(--monolith-muted);">YOUR MONTHLY IMPACT</p><p style="font-size: 1.2rem; font-weight: bold; margin: 0.5rem 0;">You don't have an energy footprint</p></div>`;
+                results.innerHTML = `<div style="border-left: 2px solid var(--monolith-accent); padding-left: 1rem; background: var(--monolith-surface); padding: 1rem;"><p style="margin: 0; color: var(--monolith-muted);">YOUR MONTHLY IMPACT</p><p style="font-size: 1.2rem; font-weight: bold; margin: 0.5rem 0;">You don't have an energy footprint</p></div>`;
                 return;
             }
             addedDevices.forEach(d => {
@@ -680,10 +512,10 @@
                 const diffCity = cityCarbonPerCapita > 0 ? ((myCarbon - cityCarbonPerCapita) / cityCarbonPerCapita * 100).toFixed(1) : 0;
                 comparisons += `<br>• vs ${currentRegion} Per-Capita: <strong>${Math.abs(diffCity)}% ${diffCity > 0 ? 'above' : 'below'}</strong>`;
             }
-            const benchmarkInfo = `<div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--monolith-muted); border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem;">Benchmarks: San Ramon/CA (450-700 kWh), US Avg (750-1,300 kWh)</div>`;
-            results.innerHTML = `<div style="border-left: 2px solid var(--monolith-accent); padding-left: 1rem; background: rgba(255,255,255,0.02); padding: 1rem;"><p style="margin: 0; color: var(--monolith-muted);">YOUR MONTHLY ELECTRICITY IMPACT</p><p style="font-size: 1.5rem; font-weight: bold; margin: 0.5rem 0;">${Math.round(myCarbon).toLocaleString()} <span style="font-size: 0.8rem; font-weight: normal;">lbs CO2</span> <span style="font-size: 0.7rem; font-weight: normal;">(${Math.round(monthlyElec)} kWh)</span></p><p style="margin: 0; font-size: 0.8rem;">${comparisons}</p>${benchmarkInfo}</div>`;
+            const benchmarkInfo = `<div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--monolith-muted); border-top: 1px solid var(--monolith-muted); padding-top: 0.5rem;">Benchmarks: San Ramon/CA (450-700 kWh), US Avg (750-1,300 kWh)</div>`;
+            results.innerHTML = `<div style="border-left: 2px solid var(--monolith-accent); padding-left: 1rem; background: var(--monolith-surface); padding: 1rem;"><p style="margin: 0; color: var(--monolith-muted);">YOUR MONTHLY ELECTRICITY IMPACT</p><p style="font-size: 1.5rem; font-weight: bold; margin: 0.5rem 0;">${Math.round(myCarbon).toLocaleString()} <span style="font-size: 0.8rem; font-weight: normal;">lbs CO2</span> <span style="font-size: 0.7rem; font-weight: normal;">(${Math.round(monthlyElec)} kWh)</span></p><p style="margin: 0; font-size: 0.8rem;">${comparisons}</p>${benchmarkInfo}</div>`;
             updateCharts();
-            trendChart.data.datasets.push({ label: 'YOU', borderColor: '#fdfdf5', borderDash: [5, 5], data: [myCarbon, myCarbon, myCarbon, myCarbon, myCarbon, myCarbon], fill: false, pointRadius: 5 });
+            trendChart.data.datasets.push({ label: 'YOU', borderColor: '#000000', borderDash: [5, 5], data: [myCarbon, myCarbon, myCarbon, myCarbon, myCarbon, myCarbon], fill: false, pointRadius: 5 });
             trendChart.update();
         }
 
@@ -703,19 +535,19 @@
                     }
                 },
                 scales: {
-                    x: { ticks: { color: '#a1a19a', font: { size: 10 } }, grid: { display: false } },
-                    y: { ticks: { color: '#a1a19a', font: { size: 10 }, callback: function(value) { return value.toLocaleString(); } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    x: { ticks: { color: '#555555', font: { size: 10 } }, grid: { display: false } },
+                    y: { ticks: { color: '#555555', font: { size: 10 }, callback: function(value) { return value.toLocaleString(); } }, grid: { color: 'rgba(0,0,0,0.12)' } }
                 }
             };
-            comparisonChart = new Chart(document.getElementById('comparisonChart'), { type: 'bar', data: { labels: [], datasets: [{ backgroundColor: '#BD0026', data: [] }] }, options: common });
-            trendChart = new Chart(document.getElementById('trendChart'), { type: 'line', data: { labels: ['Jan','Feb','Mar','Apr','May','Jun'], datasets: [{ borderColor: '#BD0026', data: [], tension: 0.4, fill: true, backgroundColor: 'rgba(189,0,38,0.1)' }] }, options: common });
+            comparisonChart = new Chart(document.getElementById('comparisonChart'), { type: 'bar', data: { labels: [], datasets: [{ backgroundColor: '#000000', data: [] }] }, options: common });
+            trendChart = new Chart(document.getElementById('trendChart'), { type: 'line', data: { labels: ['Jan','Feb','Mar','Apr','May','Jun'], datasets: [{ borderColor: '#000000', data: [], tension: 0.4, fill: true, backgroundColor: 'rgba(0,0,0,0.08)' }] }, options: common });
             mixChart = new Chart(document.getElementById('mixChart'), {
                 type: 'pie',
-                data: { labels: [], datasets: [{ data: [], backgroundColor: ['#BD0026', '#E31A1C', '#FC4E2A', '#FD8D3C', '#FEB24C', '#FED976'] }] },
+                data: { labels: [], datasets: [{ data: [], backgroundColor: ['#000000', '#333333', '#666666', '#999999', '#bbbbbb', '#dddddd'] }] },
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: true, position: 'right', labels: { color: '#fdfdf5', font: { size: 10 } } },
+                        legend: { display: true, position: 'right', labels: { color: '#000000', font: { size: 10 } } },
                         tooltip: { callbacks: { label: function(context) { return ` ${context.label}`; } } }
                     }
                 }
@@ -748,7 +580,7 @@
 
             document.getElementById('trend-title').innerText = comparisonList.length > 0 ? `COMPARATIVE MONTHLY TRENDS` : `${currentRegion} MONTHLY TREND`;
             trendChart.data.datasets = [];
-            const cityColors = ['#BD0026', '#E31A1C', '#FC4E2A', '#FD8D3C', '#FEB24C'];
+            const cityColors = ['#000000', '#555555', '#999999', '#333333', '#777777'];
 
             if (comparisonList.length > 0) {
                 comparisonList.forEach((cityName, idx) => {
@@ -779,9 +611,9 @@
                 if (metric === 'perCapita') trend = trend.map(t => (t * units.pcConv / (censusData[currentRegion] || 1)));
                 else trend = trend.map(t => t * units.totalConv);
 
-                trendChart.data.datasets.push({ label: currentRegion, borderColor: '#BD0026', data: trend.slice(-6), tension: 0.4, fill: true, backgroundColor: 'rgba(189,0,38,0.1)' });
+                trendChart.data.datasets.push({ label: currentRegion, borderColor: '#000000', data: trend.slice(-6), tension: 0.4, fill: true, backgroundColor: 'rgba(0,0,0,0.08)' });
             }
-            trendChart.options.plugins.legend = { display: (comparisonList.length > 0), labels: { color: '#fdfdf5' } };
+            trendChart.options.plugins.legend = { display: (comparisonList.length > 0), labels: { color: '#000000' } };
             trendChart.update();
         }
 
@@ -957,7 +789,7 @@
                 container.style.display = 'block';
                 comparisonList.forEach(city => {
                     const div = document.createElement('div');
-                    div.style = 'display: flex; justify-content: space-between; align-items: center; background: var(--monolith-bg); padding: 0.8rem; font-size: 0.8rem; border: 1px solid rgba(255,255,255,0.1);';
+                    div.style = 'display: flex; justify-content: space-between; align-items: center; background: var(--monolith-bg); padding: 0.8rem; font-size: 0.8rem; border: 1px solid var(--monolith-muted);';
                     div.innerHTML = `<span>${city}</span><span style="cursor: pointer; color: var(--monolith-accent); font-weight: bold;" onclick="removeCity('${city.replace("'", "\'")}')">×</span>`;
                     list.appendChild(div);
                 });
@@ -1020,7 +852,7 @@
         function initGridChart() {
             gridChart = new Chart(document.getElementById('gridChart'), {
                 type: 'line',
-                data: { labels: Array.from({length: 24}, (_, i) => i + ':00'), datasets: [{ borderColor: '#BD0026', data: [], tension: 0.1, fill: false }] },
+                data: { labels: Array.from({length: 24}, (_, i) => i + ':00'), datasets: [{ borderColor: '#000000', data: [], tension: 0.1, fill: false }] },
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     plugins: {
@@ -1028,8 +860,8 @@
                         tooltip: { callbacks: { label: function(context) { return `Load: ${context.parsed.y.toLocaleString()} MW`; } } }
                     },
                     scales: {
-                        x: { ticks: { color: '#a1a19a', font: { size: 10 } } },
-                        y: { ticks: { color: '#a1a19a', font: { size: 10 }, callback: function(value) { return value.toLocaleString() + ' MW'; } } }
+                        x: { ticks: { color: '#555555', font: { size: 10 } } },
+                        y: { ticks: { color: '#555555', font: { size: 10 }, callback: function(value) { return value.toLocaleString() + ' MW'; } } }
                     }
                 }
             });
