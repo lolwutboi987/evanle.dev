@@ -195,9 +195,86 @@ async function handleProxy(request) {
   return new Response(rewritten, { status: upstream.status, headers: responseHeaders });
 }
 
+/**
+ * WebSocket forwarder for Wisp relays: /wisp/<upstream-host>/<upstream-path>
+ * The school network only ever sees games.evanle.dev; the Worker opens the
+ * outbound WebSocket to the relay and pipes frames both ways. No UDP is needed
+ * for this hop (the relay handles UDP to the game server itself).
+ */
+const WISP_UPSTREAMS = new Set([
+  'studyworkandmore.uk',
+  'lichology.com',
+  'mages.io',
+  'petezahgames.com',
+  'wisp.mercurywork.shop',
+]);
+
+async function handleWispForward(request, url) {
+  if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') {
+    return new Response('Wisp forwarder. Use wss://games.evanle.dev/wisp/<host>/<path>\n', {
+      status: 426,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+
+  const rest = url.pathname.slice('/wisp/'.length);
+  const slash = rest.indexOf('/');
+  const host = slash === -1 ? rest : rest.slice(0, slash);
+  if (!WISP_UPSTREAMS.has(host)) {
+    return new Response('Upstream not allowed.\n', { status: 403 });
+  }
+  // workerd's fetch does not accept wss://; outbound WebSockets use https://.
+  const upstreamUrl = `https://${host}${slash === -1 ? '/' : rest.slice(slash)}${url.search}`;
+
+  const upstreamHeaders = { upgrade: 'websocket' };
+  // Forward the browser's Origin so relays with origin policies see the real site.
+  const origin = request.headers.get('origin');
+  if (origin) upstreamHeaders.origin = origin;
+
+  let upstreamResponse;
+  try {
+    upstreamResponse = await fetch(upstreamUrl, { headers: upstreamHeaders });
+  } catch (err) {
+    return new Response(`Upstream Wisp unreachable: ${err.message}\n`, { status: 502 });
+  }
+
+  const upstreamSocket = upstreamResponse.webSocket;
+  if (!upstreamSocket) {
+    return new Response('Upstream refused the WebSocket upgrade.\n', { status: 502 });
+  }
+
+  const [client, browser] = new WebSocketPair();
+  browser.accept();
+  upstreamSocket.accept();
+
+  browser.addEventListener('message', (event) => {
+    try { upstreamSocket.send(event.data); } catch (_) { /* closing */ }
+  });
+  upstreamSocket.addEventListener('message', (event) => {
+    try { browser.send(event.data); } catch (_) { /* closing */ }
+  });
+  browser.addEventListener('close', () => {
+    try { upstreamSocket.close(1000); } catch (_) { /* already closed */ }
+  });
+  upstreamSocket.addEventListener('close', () => {
+    try { browser.close(1000); } catch (_) { /* already closed */ }
+  });
+  browser.addEventListener('error', () => {
+    try { upstreamSocket.close(1011); } catch (_) { /* already closed */ }
+  });
+  upstreamSocket.addEventListener('error', () => {
+    try { browser.close(1011); } catch (_) { /* already closed */ }
+  });
+
+  return new Response(null, { status: 101, webSocket: client });
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/wisp/')) {
+      return handleWispForward(request, url);
+    }
     if (!url.pathname.startsWith(PROXY_PREFIX)) {
       return new Response('evanle games proxy. Usage: /p/https://example.com/\n', {
         status: 404,
