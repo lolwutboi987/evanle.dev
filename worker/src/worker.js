@@ -302,11 +302,25 @@ async function handleAppLaunch(request, url, env) {
   const upstream = await fetch('https://raw.githubusercontent.com/lolwutboi987/ro26/main/src/app.html');
   if (!upstream.ok) return new Response('Launcher unavailable.\n', { status: 502 });
   let html = await upstream.text();
-  html = html.replace(/<head>/i, '<head>\n\t\t<base href="https://solver.evanle.dev/" />');
+  html = html.replace(/<head>/i, `<head>\n\t\t<base href="https://${url.host}/" />`);
   return new Response(html, {
     status: 200,
     headers: { 'content-type': 'text/html; charset=utf-8' },
   });
+}
+
+/**
+ * Pass the rest of the calculator site through to its Pages origin, so the
+ * Worker can front solver.evanle.dev entirely and only gate /app.
+ */
+async function handleSitePassthrough(request, url) {
+  const upstreamUrl = `https://${url.host}${url.pathname}${url.search}`;
+  const upstreamRequest = new Request(upstreamUrl, {
+    method: request.method,
+    headers: request.headers,
+    body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
+  });
+  return fetch(upstreamRequest);
 }
 
 export default {
@@ -319,6 +333,9 @@ export default {
       return handleWispForward(request, url);
     }
     if (!url.pathname.startsWith(PROXY_PREFIX)) {
+      if (url.host === 'solver.evanle.dev') {
+        return handleSitePassthrough(request, url);
+      }
       return new Response('evanle games proxy. Usage: /p/https://example.com/\n', {
         status: 404,
         headers: { 'content-type': 'text/plain; charset=utf-8' },
