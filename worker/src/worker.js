@@ -269,9 +269,52 @@ async function handleWispForward(request, url) {
   return new Response(null, { status: 101, webSocket: client });
 }
 
+/**
+ * Turnstile-verified launcher: GET /app?token=<cf-turnstile-response>
+ * Verifies the token with Cloudflare siteverify before serving the ro26 launcher
+ * HTML (kept off the public Pages site). A <base> tag points all relative assets
+ * at the Pages origin, so scripts/styles/service workers resolve normally.
+ */
+async function verifyTurnstile(token, request, env) {
+  if (!token || !env.TURNSTILE_SECRET) return false;
+  const form = new URLSearchParams();
+  form.set('secret', env.TURNSTILE_SECRET);
+  form.set('response', token);
+  const ip = request.headers.get('cf-connecting-ip');
+  if (ip) form.set('remoteip', ip);
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: form,
+    });
+    const data = await res.json();
+    return data.success === true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function handleAppLaunch(request, url, env) {
+  const ok = await verifyTurnstile(url.searchParams.get('token') || '', request, env);
+  if (!ok) {
+    return new Response('Human verification required.\n', { status: 403 });
+  }
+  const upstream = await fetch('https://raw.githubusercontent.com/lolwutboi987/ro26/main/src/app.html');
+  if (!upstream.ok) return new Response('Launcher unavailable.\n', { status: 502 });
+  let html = await upstream.text();
+  html = html.replace(/<head>/i, '<head>\n\t\t<base href="https://solver.evanle.dev/" />');
+  return new Response(html, {
+    status: 200,
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+  });
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/app') {
+      return handleAppLaunch(request, url, env);
+    }
     if (url.pathname.startsWith('/wisp/')) {
       return handleWispForward(request, url);
     }
