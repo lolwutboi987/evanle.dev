@@ -305,8 +305,33 @@ async function handleAppLaunch(request, url, env) {
   html = html.replace(/<head>/i, `<head>\n\t\t<base href="https://${url.host}/" />`);
   return new Response(html, {
     status: 200,
-    headers: { 'content-type': 'text/html; charset=utf-8' },
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      // One verification unlocks the rest of the session's game paths.
+      'set-cookie': `ro26_verified=1; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+    },
   });
+}
+
+/** Game-only paths (browser shell, player) require the verified cookie or a fresh token. */
+function hasVerifiedSession(request) {
+  const cookie = request.headers.get('cookie') || '';
+  return cookie.includes('ro26_verified=1');
+}
+
+async function handleGatedGamePath(request, url, env) {
+  if (!hasVerifiedSession(request)) {
+    const ok = await verifyTurnstile(url.searchParams.get('token') || '', request, env);
+    if (!ok) return new Response('Human verification required.\n', { status: 403 });
+  }
+  if (url.pathname === '/browser.html') {
+    const upstream = await fetch('https://raw.githubusercontent.com/lolwutboi987/ro26/main/src/browser.html');
+    if (!upstream.ok) return new Response('Browser unavailable.\n', { status: 502 });
+    let html = await upstream.text();
+    html = html.replace(/<head>/i, `<head>\n\t\t<base href="https://${url.host}/" />`);
+    return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+  }
+  return handleSitePassthrough(request, url);
 }
 
 /**
@@ -328,6 +353,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/app') {
       return handleAppLaunch(request, url, env);
+    }
+    if (url.pathname === '/browser.html' || url.pathname.startsWith('/player/')) {
+      return handleGatedGamePath(request, url, env);
     }
     if (url.pathname.startsWith('/wisp/')) {
       return handleWispForward(request, url);
