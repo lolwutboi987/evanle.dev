@@ -123,8 +123,28 @@ const STRIP_RESPONSE_HEADERS = [
   'clear-site-data',
 ];
 
+/** Only known game hosts may be proxied; this is not an open proxy. */
+const ALLOWED_PROXY_HOSTS = new Set([
+  'j0n12.github.io',
+  'slither.io',
+  'diep.io',
+  'krunker.io',
+  'shellshock.io',
+  'zombsroyale.io',
+  'skribbl.io',
+  'territorial.io',
+]);
+
 async function handleProxy(request) {
   const target = parseProxiedUrl(request.url);
+  const requestHost = new URL(request.url).hostname;
+  if (target && target.hostname === requestHost) {
+    // Never proxy our own origin: that would bypass the Turnstile gate entirely.
+    return new Response('Same-host proxying is not allowed.\n', { status: 403 });
+  }
+  if (target && !ALLOWED_PROXY_HOSTS.has(target.hostname)) {
+    return new Response('Host not allowed.\n', { status: 403 });
+  }
   if (!target) {
     return new Response('Bad proxy URL. Use /p/https://example.com/path\n', {
       status: 400,
@@ -294,11 +314,36 @@ async function verifyTurnstile(token, request, env) {
   }
 }
 
+/** Sign a verification cookie with an hourly timestamp so it cannot be forged. */
+async function signVerified(secret) {
+  const ts = Math.floor(Date.now() / 3600000);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`ro26:${ts}`));
+  const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${ts}.${hex}`;
+}
+
 async function handleAppLaunch(request, url, env) {
-  const ok = await verifyTurnstile(url.searchParams.get('token') || '', request, env);
-  if (!ok) {
-    return new Response('Human verification required.\n', { status: 403 });
+  if (request.method === 'POST') {
+    // Token arrives in the POST body, never in a URL (no history/referrer leakage).
+    const body = await request.text();
+    const token = new URLSearchParams(body).get('token') || body.trim();
+    const ok = await verifyTurnstile(token, request, env);
+    if (!ok) return new Response('Human verification required.\n', { status: 403 });
+  } else if (request.method === 'GET' || request.method === 'HEAD') {
+    if (!(await hasVerifiedSession(request, env))) {
+      return new Response('Human verification required.\n', { status: 403 });
+    }
+  } else {
+    return new Response('Method not allowed.\n', { status: 405 });
   }
+
   const upstream = await fetch('https://raw.githubusercontent.com/lolwutboi987/ro26/main/src/app.html');
   if (!upstream.ok) return new Response('Launcher unavailable.\n', { status: 502 });
   let html = await upstream.text();
@@ -308,21 +353,38 @@ async function handleAppLaunch(request, url, env) {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       // One verification unlocks the rest of the session's game paths.
-      'set-cookie': `ro26_verified=1; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+      'set-cookie': `ro26_verified=${await signVerified(env.TURNSTILE_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
     },
   });
 }
 
 /** Game-only paths (browser shell, player) require the verified cookie or a fresh token. */
-function hasVerifiedSession(request) {
+async function hasVerifiedSession(request, env) {
   const cookie = request.headers.get('cookie') || '';
-  return cookie.includes('ro26_verified=1');
+  const match = cookie.match(/ro26_verified=(\d+)\.([0-9a-f]{64})/);
+  if (!match) return false;
+  const ts = Number(match[1]);
+  const now = Math.floor(Date.now() / 3600000);
+  if (ts > now || ts < now - 6) return false; // valid for the current hour plus 6 hours back
+  const expected = await signVerified(env.TURNSTILE_SECRET);
+  // signVerified uses the current hour; also accept the previous hour's signature.
+  if (cookie.includes(expected)) return true;
+  const prevSecret = env.TURNSTILE_SECRET;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(prevSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  for (const w of [now - 1, now - 2, now - 3, now - 4, now - 5, now - 6]) {
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`ro26:${w}`));
+    const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (cookie.includes(`${w}.${hex}`)) return true;
+  }
+  return false;
 }
 
 async function handleGatedGamePath(request, url, env) {
-  if (!hasVerifiedSession(request)) {
-    const ok = await verifyTurnstile(url.searchParams.get('token') || '', request, env);
-    if (!ok) return new Response('Human verification required.\n', { status: 403 });
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    return new Response('Method not allowed.\n', { status: 405 });
+  }
+  if (!(await hasVerifiedSession(request, env))) {
+    return new Response('Human verification required.\n', { status: 403 });
   }
   if (url.pathname === '/browser.html') {
     const upstream = await fetch('https://raw.githubusercontent.com/lolwutboi987/ro26/main/src/browser.html');
@@ -354,7 +416,9 @@ export default {
     if (url.pathname === '/app') {
       return handleAppLaunch(request, url, env);
     }
-    if (url.pathname === '/browser.html' || url.pathname.startsWith('/player/')) {
+    if (url.pathname === '/browser.html' || url.pathname.startsWith('/player/') ||
+        url.pathname.startsWith('/js/') || url.pathname.startsWith('/scramjet/') ||
+        url.pathname.startsWith('/controller/')) {
       return handleGatedGamePath(request, url, env);
     }
     if (url.pathname.startsWith('/wisp/')) {
