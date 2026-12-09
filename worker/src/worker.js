@@ -462,7 +462,7 @@ export default {
       return handleWispForward(request, url);
     }
     if (!url.pathname.startsWith(PROXY_PREFIX)) {
-      if (url.host === 'solver.evanle.dev') {
+      if (['solver.evanle.dev', 'www.evanle.dev'].includes(url.host)) {
         return handleSitePassthrough(request, url);
       }
       return new Response('evanle games proxy. Usage: /p/https://example.com/\n', {
