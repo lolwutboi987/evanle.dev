@@ -358,25 +358,37 @@ async function handleAppLaunch(request, url, env) {
   });
 }
 
-/** Game-only paths (browser shell, player) require the verified cookie or a fresh token. */
+/** Constant-time-ish equality for equal-length hex strings. */
+function hexEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/**
+ * Game-only paths (browser shell, player) require the verified cookie.
+ * The cookie value is "<hour>.<hmac>" and is checked as a whole: the exact hour
+ * is parsed out and re-signed, then compared in full (no substring matching),
+ * with a window matching the 6-hour cookie lifetime.
+ */
 async function hasVerifiedSession(request, env) {
   const cookie = request.headers.get('cookie') || '';
-  const match = cookie.match(/ro26_verified=(\d+)\.([0-9a-f]{64})/);
+  const match = cookie.match(/(?:^|;\s*)ro26_verified=(\d+)\.([0-9a-f]{64})(?:;|$)/);
   if (!match) return false;
   const ts = Number(match[1]);
   const now = Math.floor(Date.now() / 3600000);
-  if (ts > now || ts < now - 6) return false; // valid for the current hour plus 6 hours back
-  const expected = await signVerified(env.TURNSTILE_SECRET);
-  // signVerified uses the current hour; also accept the previous hour's signature.
-  if (cookie.includes(expected)) return true;
-  const prevSecret = env.TURNSTILE_SECRET;
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(prevSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  for (const w of [now - 1, now - 2, now - 3, now - 4, now - 5, now - 6]) {
-    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`ro26:${w}`));
-    const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
-    if (cookie.includes(`${w}.${hex}`)) return true;
-  }
-  return false;
+  if (ts > now || ts < now - 5) return false; // current hour plus 5 prior hours = 6 hours
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(env.TURNSTILE_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`ro26:${ts}`));
+  const expected = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hexEqual(match[2], expected);
 }
 
 async function handleGatedGamePath(request, url, env) {
