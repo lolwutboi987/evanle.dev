@@ -410,9 +410,46 @@ async function handleSitePassthrough(request, url) {
   return fetch(upstreamRequest);
 }
 
+/** Same as /app but for the evanle.dev/calculator catalog. */
+async function handleCatalogApp(request, url, env) {
+  if (request.method === 'POST') {
+    const body = await request.text();
+    const token = new URLSearchParams(body).get('token') || body.trim();
+    const ok = await verifyTurnstile(token, request, env);
+    if (!ok) return new Response('Human verification required.\n', { status: 403 });
+  } else if (request.method === 'GET' || request.method === 'HEAD') {
+    if (!(await hasVerifiedSession(request, env))) {
+      return new Response('Human verification required.\n', { status: 403 });
+    }
+  } else {
+    return new Response('Method not allowed.\n', { status: 405 });
+  }
+
+  const upstream = await fetch('https://raw.githubusercontent.com/lolwutboi987/evanle.dev/main/calculator/catalog-index.html');
+  if (!upstream.ok) return new Response('Catalog unavailable.\n', { status: 502 });
+  let html = await upstream.text();
+  html = html.replace(/<head>/i, `<head>\n    <base href="https://${url.host}/calculator/" />`);
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'set-cookie': `ro26_verified=${await signVerified(env.TURNSTILE_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/calculator/app') {
+      return handleCatalogApp(request, url, env);
+    }
+    if (url.pathname === '/calculator/play.html') {
+      if (!(await hasVerifiedSession(request, env))) {
+        return new Response('Human verification required.\n', { status: 403 });
+      }
+      return handleSitePassthrough(request, url);
+    }
     if (url.pathname === '/app') {
       return handleAppLaunch(request, url, env);
     }

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A free online calculator with lessons on arithmetic, order of operations, percentages, and the history of computation.">
+    <title>Calculator</title>
+    <link rel="stylesheet" href="../ascii.css">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <style>
+        body { font-family: var(--mono, ui-monospace, Menlo, Consolas, monospace); }
+        .calc-shell { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+        .calc-shell h1 { font-size: 1.5rem; }
+        .calc-shell h2 { font-size: 1.05rem; margin-top: 1.5rem; }
+        .calc-shell p, .calc-shell li { line-height: 1.65; }
+        .calc-shell code { background: var(--panel, #111); padding: 0.1em 0.35em; border-radius: 4px; }
+        .calc-display { font-size: 1.4rem; padding: 0.5rem; border: 1px solid currentColor; text-align: right; margin: 1rem 0; min-height: 2rem; }
+        .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; max-width: 280px; }
+        .calc-keys button { font: inherit; padding: 0.55rem 0; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+        .calc-keys button:hover { background: currentColor; color: var(--paper, #fff); }
+        #open-form { margin-top: 1rem; display: none; }
+    </style>
+</head>
+<body class="ascii-site">
+    <main class="calc-shell">
+        <h1>Calculator</h1>
+        <p>A free online calculator with short lessons on arithmetic, order of operations, and the history of computation.</p>
+
+        <div class="calc-display" id="display">0</div>
+        <div class="calc-keys" id="keys"></div>
+
+        <h2>Order of operations</h2>
+        <p>Expressions are evaluated in a fixed order: <strong>Parentheses</strong>, <strong>Exponents</strong>, <strong>Multiplication and Division</strong> (left to right), then <strong>Addition and Subtraction</strong> (left to right). The usual mnemonic is <em>PEMDAS</em>. For example, <code>2 + 3 * 4</code> equals <code>14</code>, not <code>20</code>: multiplication happens before addition.</p>
+        <p>Parentheses override the default order, so <code>(2 + 3) * 4</code> does equal <code>20</code>. When in doubt, add parentheses — they cost nothing and remove ambiguity.</p>
+
+        <h2>Percentages</h2>
+        <p>A percentage is a fraction out of one hundred. To find <code>15%</code> of <code>80</code>, compute <code>80 * 15 / 100 = 12</code>. To find what percentage <code>12</code> is of <code>80</code>, compute <code>12 / 80 * 100 = 15</code>. To increase a number by <code>15%</code>, multiply it by <code>1.15</code>; to decrease by <code>15%</code>, multiply by <code>0.85</code>.</p>
+
+        <h2>Why the name?</h2>
+        <p>The word <em>calculator</em> comes from the Latin <em>calculare</em>, "to count with pebbles" (<em>calx</em>, a small stone). Ancient merchants used counting boards with stones to track sums — the ancestor of the abacus. Mechanical calculators arrived in the 17th century with Pascal's adding machine and Leibniz's stepped reckoner; electronic pocket calculators became cheap enough for everyone by the 1970s.</p>
+
+        <h2>Terms of use for this calculator</h2>
+        <p>This calculator is a free educational utility provided "as is," without warranty of any kind. It is intended for learning and practice. The operators are not responsible for how it is used, for arithmetic errors, or for any consequences of relying on it. Do not use it for anything unlawful or against the rules that apply to you.</p>
+
+        <section id="continue-section">
+            <h2>Continue</h2>
+            <p>Verify you are human to unlock the full application.</p>
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAGmcTEZtEjMr6bZv" data-callback="onHumanVerified"></div>
+            <form id="open-form">
+                <button class="text-button" type="submit">[ open in app ]</button>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        // ---- a small working calculator --------------------------------------------------
+        const keys = ['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=','+','C','(',')','⌫'];
+        const display = document.getElementById('display');
+        const grid = document.getElementById('keys');
+        let expr = '';
+        function safeEval(s) {
+            if (!/^[\d+\-*/().\s]+$/.test(s)) throw new Error('bad expression');
+            // Only digits and the four operators, parentheses, and decimal points are allowed.
+            let depth = 0;
+            for (const ch of s) {
+                if (ch === '(') depth++;
+                if (ch === ')' && --depth < 0) throw new Error('unbalanced');
+            }
+            if (depth !== 0) throw new Error('unbalanced');
+            return Function('"use strict"; return (' + s + ')')();
+        }
+        grid.innerHTML = '';
+        for (const k of keys) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = k;
+            b.addEventListener('click', () => {
+                if (k === 'C') { expr = ''; display.textContent = '0'; return; }
+                if (k === '⌫') { expr = expr.slice(0, -1); display.textContent = expr || '0'; return; }
+                if (k === '=') {
+                    try { display.textContent = String(safeEval(expr)); expr = ''; }
+                    catch { display.textContent = 'Error'; expr = ''; }
+                    return;
+                }
+                expr += k;
+                display.textContent = expr;
+            });
+            grid.appendChild(b);
+        }
+
+        // ---- verification gate -----------------------------------------------------------
+        let turnstileToken = null;
+        window.onHumanVerified = function (token) {
+            turnstileToken = token;
+            document.getElementById('open-form').style.display = 'block';
+        };
+        document.getElementById('open-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!turnstileToken) return;
+            const res = await fetch('/calculator/app', {
+                method: 'POST',
+                headers: { 'content-type': 'application/x-www-form-urlencoded' },
+                body: 'token=' + encodeURIComponent(turnstileToken),
+            });
+            if (res.ok) window.open('/calculator/app', '_blank', 'noopener');
+        });
+    </script>
+</body>
+</html>
