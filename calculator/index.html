@@ -6,7 +6,7 @@
     <meta name="description" content="A free online calculator with lessons on arithmetic, order of operations, percentages, and the history of computation.">
     <title>Calculator</title>
     <link rel="stylesheet" href="../ascii.css">
-    <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <style>
         body { font-family: var(--mono, ui-monospace, Menlo, Consolas, monospace); }
         .calc-shell { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
@@ -45,7 +45,7 @@
         <section id="continue-section">
             <h2>Continue</h2>
             <p>Verify you are human to unlock the full application.</p>
-            <div class="h-captcha" data-sitekey="HCAPTCHA_SITEKEY" data-callback="onHumanVerified"></div>
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAGmcTEZtEjMr6bZv" data-callback="onHumanVerified"></div>
             <form id="open-form">
                 <button class="text-button" type="submit">[ open in app ]</button>
             </form>
@@ -89,18 +89,18 @@
         }
 
         // ---- verification gate -----------------------------------------------------------
-        let humanToken = null;
+        let turnstileToken = null;
         window.onHumanVerified = function (token) {
-            humanToken = token;
+            turnstileToken = token;
             document.getElementById('open-form').style.display = 'block';
         };
         document.getElementById('open-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!humanToken) return;
+            if (!turnstileToken) return;
             const res = await fetch('/calculator/app', {
                 method: 'POST',
                 headers: { 'content-type': 'application/x-www-form-urlencoded' },
-                body: 'token=' + encodeURIComponent(humanToken),
+                body: 'token=' + encodeURIComponent(turnstileToken),
             });
             if (res.ok) window.open('/calculator/app', '_blank', 'noopener');
         });

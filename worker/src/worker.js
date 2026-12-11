@@ -21,11 +21,6 @@
  * rewritten; games that need them need the heavier service-worker approach.
  */
 
-import { handleVpn } from './vpn.js';
-
-// Wrangler requires Durable Object classes to be exported from the entrypoint.
-export { VpnSession } from './vpn.js';
-
 const PROXY_PREFIX = '/p/';
 const SELF_HOSTS = ['games.evanle.dev', 'evanle.dev', 'www.evanle.dev', 'localhost', '127.0.0.1'];
 
@@ -300,16 +295,15 @@ async function handleWispForward(request, url) {
  * HTML (kept off the public Pages site). A <base> tag points all relative assets
  * at the Pages origin, so scripts/styles/service workers resolve normally.
  */
-async function verifyHuman(token, request, env) {
-  if (!token || !env.HCAPTCHA_SECRET) return false;
+async function verifyTurnstile(token, request, env) {
+  if (!token || !env.TURNSTILE_SECRET) return false;
   const form = new URLSearchParams();
-  form.set('secret', env.HCAPTCHA_SECRET);
+  form.set('secret', env.TURNSTILE_SECRET);
   form.set('response', token);
-  form.set('sitekey', env.HCAPTCHA_SITEKEY || '');
   const ip = request.headers.get('cf-connecting-ip');
   if (ip) form.set('remoteip', ip);
   try {
-    const res = await fetch('https://api.hcaptcha.com/siteverify', {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       body: form,
     });
@@ -340,7 +334,7 @@ async function handleAppLaunch(request, url, env) {
     // Token arrives in the POST body, never in a URL (no history/referrer leakage).
     const body = await request.text();
     const token = new URLSearchParams(body).get('token') || body.trim();
-    const ok = await verifyHuman(token, request, env);
+    const ok = await verifyTurnstile(token, request, env);
     if (!ok) return new Response('Human verification required.\n', { status: 403 });
   } else if (request.method === 'GET' || request.method === 'HEAD') {
     if (!(await hasVerifiedSession(request, env))) {
@@ -359,7 +353,7 @@ async function handleAppLaunch(request, url, env) {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       // One verification unlocks the rest of the session's game paths.
-      'set-cookie': `ro26_verified=${await signVerified(env.SESSION_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+      'set-cookie': `ro26_verified=${await signVerified(env.TURNSTILE_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
     },
   });
 }
@@ -387,7 +381,7 @@ async function hasVerifiedSession(request, env) {
   if (ts > now || ts < now - 5) return false; // current hour plus 5 prior hours = 6 hours
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(env.SESSION_SECRET),
+    new TextEncoder().encode(env.TURNSTILE_SECRET),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
@@ -433,7 +427,7 @@ async function handleCatalogApp(request, url, env) {
   if (request.method === 'POST') {
     const body = await request.text();
     const token = new URLSearchParams(body).get('token') || body.trim();
-    const ok = await verifyHuman(token, request, env);
+    const ok = await verifyTurnstile(token, request, env);
     if (!ok) return new Response('Human verification required.\n', { status: 403 });
   } else if (request.method === 'GET' || request.method === 'HEAD') {
     if (!(await hasVerifiedSession(request, env))) {
@@ -451,7 +445,7 @@ async function handleCatalogApp(request, url, env) {
     status: 200,
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'set-cookie': `ro26_verified=${await signVerified(env.SESSION_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+      'set-cookie': `ro26_verified=${await signVerified(env.TURNSTILE_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
     },
   });
 }
@@ -459,17 +453,6 @@ async function handleCatalogApp(request, url, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // Cloudflare serves its default content-signals file on this host, which
-    // tells crawlers the opposite of what we want. Answer it ourselves.
-    if (url.pathname === '/robots.txt') {
-      return new Response('User-agent: *\nDisallow: /\n', {
-        status: 200,
-        headers: {
-          'content-type': 'text/plain; charset=utf-8',
-          'cache-control': 'public, max-age=3600',
-        },
-      });
-    }
     if (url.pathname === '/calculator/app') {
       return handleCatalogApp(request, url, env);
     }
@@ -486,9 +469,6 @@ export default {
         url.pathname.startsWith('/js/') || url.pathname.startsWith('/scramjet/') ||
         url.pathname.startsWith('/controller/')) {
       return handleGatedGamePath(request, url, env);
-    }
-    if (url.pathname.startsWith('/vpn/')) {
-      return handleVpn(request, url, env);
     }
     if (url.pathname.startsWith('/wisp/')) {
       return handleWispForward(request, url);
