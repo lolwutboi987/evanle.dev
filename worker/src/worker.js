@@ -345,7 +345,7 @@ async function verifyHuman(token, request, env) {
 }
 
 /** Sign a verification cookie with an hourly timestamp so it cannot be forged. */
-async function signVerified(secret) {
+async function signVerified(secret, host) {
   const ts = Math.floor(Date.now() / 3600000);
   const key = await crypto.subtle.importKey(
     'raw',
@@ -354,7 +354,9 @@ async function signVerified(secret) {
     false,
     ['sign']
   );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`ro26:${ts}`));
+  // The host is part of the signed payload, so a cookie minted on one host
+  // cannot be replayed on another.
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`ro26:${host}:${ts}`));
   const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
   return `${ts}.${hex}`;
 }
@@ -383,7 +385,7 @@ async function handleAppLaunch(request, url, env) {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       // One verification unlocks the rest of the session's game paths.
-      'set-cookie': `ro26_verified=${await signVerified(env.SESSION_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+      'set-cookie': `ro26_verified=${await signVerified(env.SESSION_SECRET, url.host)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
     },
   });
 }
@@ -409,6 +411,7 @@ async function hasVerifiedSession(request, env) {
   const ts = Number(match[1]);
   const now = Math.floor(Date.now() / 3600000);
   if (ts > now || ts < now - 5) return false; // current hour plus 5 prior hours = 6 hours
+  const host = new URL(request.url).host;
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(env.SESSION_SECRET),
@@ -416,7 +419,7 @@ async function hasVerifiedSession(request, env) {
     false,
     ['sign']
   );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`ro26:${ts}`));
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`ro26:${host}:${ts}`));
   const expected = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
   return hexEqual(match[2], expected);
 }
@@ -475,7 +478,7 @@ async function handleCatalogApp(request, url, env) {
     status: 200,
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'set-cookie': `ro26_verified=${await signVerified(env.SESSION_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+      'set-cookie': `ro26_verified=${await signVerified(env.SESSION_SECRET, url.host)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
     },
   });
 }
