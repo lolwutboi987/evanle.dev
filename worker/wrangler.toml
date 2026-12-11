@@ -6,6 +6,11 @@ compatibility_date = "2026-11-01"
 # Domains permission): a proxied DNS record games.evanle.dev -> 100:: plus a
 # zone route games.evanle.dev/* -> evanle-games-proxy, both via the API.
 
+# Public, and already in the page HTML. siteverify compares it against the
+# token's sitekey so a token minted for another site cannot be replayed here.
+[vars]
+HCAPTCHA_SITEKEY = "4154a9c4-3eb0-4e34-a59a-9174618cafda"
+
 # One object per tunnel session: the event stream and the POSTs must reach the
 # same instance, because the upstream Wisp socket lives in its memory.
 [[durable_objects.bindings]]
