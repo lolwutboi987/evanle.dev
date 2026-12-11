@@ -5,3 +5,13 @@ compatibility_date = "2026-11-01"
 # The hostname is wired outside wrangler (the account token lacks the Custom
 # Domains permission): a proxied DNS record games.evanle.dev -> 100:: plus a
 # zone route games.evanle.dev/* -> evanle-games-proxy, both via the API.
+
+# One object per tunnel session: the event stream and the POSTs must reach the
+# same instance, because the upstream Wisp socket lives in its memory.
+[[durable_objects.bindings]]
+name = "VPN_SESSION"
+class_name = "VpnSession"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VpnSession"]
