@@ -21,6 +21,11 @@
  * rewritten; games that need them need the heavier service-worker approach.
  */
 
+import { handleVpn } from './vpn.js';
+
+// Wrangler requires Durable Object classes to be exported from the entrypoint.
+export { VpnSession } from './vpn.js';
+
 const PROXY_PREFIX = '/p/';
 const SELF_HOSTS = ['games.evanle.dev', 'evanle.dev', 'www.evanle.dev', 'localhost', '127.0.0.1'];
 
@@ -453,6 +458,17 @@ async function handleCatalogApp(request, url, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Cloudflare serves its default content-signals file on this host, which
+    // tells crawlers the opposite of what we want. Answer it ourselves.
+    if (url.pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /\n', {
+        status: 200,
+        headers: {
+          'content-type': 'text/plain; charset=utf-8',
+          'cache-control': 'public, max-age=3600',
+        },
+      });
+    }
     if (url.pathname === '/calculator/app') {
       return handleCatalogApp(request, url, env);
     }
@@ -469,6 +485,9 @@ export default {
         url.pathname.startsWith('/js/') || url.pathname.startsWith('/scramjet/') ||
         url.pathname.startsWith('/controller/')) {
       return handleGatedGamePath(request, url, env);
+    }
+    if (url.pathname.startsWith('/vpn/')) {
+      return handleVpn(request, url, env);
     }
     if (url.pathname.startsWith('/wisp/')) {
       return handleWispForward(request, url);
