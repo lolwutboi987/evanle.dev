@@ -295,28 +295,53 @@ async function handleWispForward(request, url) {
 }
 
 /**
- * Turnstile-verified launcher: GET /app?token=<cf-turnstile-response>
- * Verifies the token with Cloudflare siteverify before serving the ro26 launcher
+ * Human-verified launcher: POST /app with token=<h-captcha-response>
+ * Verifies the token with hCaptcha siteverify before serving the ro26 launcher
  * HTML (kept off the public Pages site). A <base> tag points all relative assets
  * at the Pages origin, so scripts/styles/service workers resolve normally.
  */
-async function verifyTurnstile(token, request, env) {
-  if (!token || !env.TURNSTILE_SECRET) return false;
-  const form = new URLSearchParams();
-  form.set('secret', env.TURNSTILE_SECRET);
-  form.set('response', token);
+async function verifyHuman(token, request, env) {
+  if (!token) return false;
   const ip = request.headers.get('cf-connecting-ip');
-  if (ip) form.set('remoteip', ip);
-  try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body: form,
-    });
-    const data = await res.json();
-    return data.success === true;
-  } catch (_) {
-    return false;
+
+  // hCaptcha is the gate now. Turnstile is still accepted so a page served
+  // from a cached or not-yet-updated origin cannot lock anyone out mid-switch.
+  if (env.HCAPTCHA_SECRET) {
+    const form = new URLSearchParams();
+    form.set('secret', env.HCAPTCHA_SECRET);
+    form.set('response', token);
+    if (env.HCAPTCHA_SITEKEY) form.set('sitekey', env.HCAPTCHA_SITEKEY);
+    if (ip) form.set('remoteip', ip);
+    try {
+      const res = await fetch('https://api.hcaptcha.com/siteverify', {
+        method: 'POST',
+        body: form,
+      });
+      const data = await res.json();
+      if (data.success === true) return true;
+    } catch (_) {
+      // fall through to the legacy provider
+    }
   }
+
+  if (env.TURNSTILE_SECRET) {
+    const form = new URLSearchParams();
+    form.set('secret', env.TURNSTILE_SECRET);
+    form.set('response', token);
+    if (ip) form.set('remoteip', ip);
+    try {
+      const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        body: form,
+      });
+      const data = await res.json();
+      if (data.success === true) return true;
+    } catch (_) {
+      // both providers failed
+    }
+  }
+
+  return false;
 }
 
 /** Sign a verification cookie with an hourly timestamp so it cannot be forged. */
@@ -339,7 +364,7 @@ async function handleAppLaunch(request, url, env) {
     // Token arrives in the POST body, never in a URL (no history/referrer leakage).
     const body = await request.text();
     const token = new URLSearchParams(body).get('token') || body.trim();
-    const ok = await verifyTurnstile(token, request, env);
+    const ok = await verifyHuman(token, request, env);
     if (!ok) return new Response('Human verification required.\n', { status: 403 });
   } else if (request.method === 'GET' || request.method === 'HEAD') {
     if (!(await hasVerifiedSession(request, env))) {
@@ -358,7 +383,7 @@ async function handleAppLaunch(request, url, env) {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       // One verification unlocks the rest of the session's game paths.
-      'set-cookie': `ro26_verified=${await signVerified(env.TURNSTILE_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+      'set-cookie': `ro26_verified=${await signVerified(env.SESSION_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
     },
   });
 }
@@ -386,7 +411,7 @@ async function hasVerifiedSession(request, env) {
   if (ts > now || ts < now - 5) return false; // current hour plus 5 prior hours = 6 hours
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(env.TURNSTILE_SECRET),
+    new TextEncoder().encode(env.SESSION_SECRET),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
@@ -432,7 +457,7 @@ async function handleCatalogApp(request, url, env) {
   if (request.method === 'POST') {
     const body = await request.text();
     const token = new URLSearchParams(body).get('token') || body.trim();
-    const ok = await verifyTurnstile(token, request, env);
+    const ok = await verifyHuman(token, request, env);
     if (!ok) return new Response('Human verification required.\n', { status: 403 });
   } else if (request.method === 'GET' || request.method === 'HEAD') {
     if (!(await hasVerifiedSession(request, env))) {
@@ -450,7 +475,7 @@ async function handleCatalogApp(request, url, env) {
     status: 200,
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'set-cookie': `ro26_verified=${await signVerified(env.TURNSTILE_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
+      'set-cookie': `ro26_verified=${await signVerified(env.SESSION_SECRET)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=21600`,
     },
   });
 }
