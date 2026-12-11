@@ -235,8 +235,21 @@ export class VpnSession {
   }
 }
 
+// The launcher runs on solver.evanle.dev and the tunnel on games.evanle.dev,
+// so every call here is cross-origin. Without these headers the browser blocks
+// them before the request is ever sent.
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'content-type',
+  'access-control-max-age': '86400',
+};
+
 /** Route /vpn/<op>?sid=<id> into the session object for that id. */
 export async function handleVpn(request, url, env) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS });
+  }
   const op = url.pathname.slice('/vpn/'.length);
   if (!['open', 'stream', 'send', 'close'].includes(op)) {
     return new Response('Unknown tunnel operation.\n', { status: 404, headers: TEXT });
@@ -247,5 +260,8 @@ export async function handleVpn(request, url, env) {
   }
   const id = env.VPN_SESSION.idFromName(sid);
   // Pass the original request through: rebuilding it would drop POST bodies.
-  return env.VPN_SESSION.get(id).fetch(request);
+  const response = await env.VPN_SESSION.get(id).fetch(request);
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(CORS)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, headers });
 }
